@@ -198,14 +198,17 @@ function interpretar(texto) {
       primera = false;
       continue;
     }
-    // líneas hijas (armas, mejoras, "Attached as", Warlord)
-    if (/^[\s•\-]/.test(bruta)) {
+    // líneas hijas (armas marcadas con ¬, mejoras, "Attached as", Warlord)
+    if (/^[\s•\-¬]/.test(bruta)) {
       if (!ultima) continue;
       let m = l.match(/^[•\-]?\s*(?:Attached as|Unido como)\s*:\s*(\w+)/i);
       if (m) { ultima.rol = /leader|l[ií]der/i.test(m[1]) ? 'leader' : 'bodyguard'; continue; }
       if (/^[•\-]?\s*warlord\s*$/i.test(l)) { ultima.warlord = true; continue; }
       m = l.match(/^[•\-]?\s*(?:Enhancement|Upgrade|Upgrades|Mejora|Mejoras)\s*:\s*(.+)$/i);
       if (m) { ultima.mejora = m[1].trim(); continue; }
+      // Detectar armas marcadas con ¬ al inicio (con o sin viñeta/guion previo)
+      m = l.match(/^[•\-]?\s*¬\s*(.+)$/);
+      if (m) { ultima.armas.push(m[1].trim()); continue; }
       continue;
     }
     if (/^attached units?$/i.test(l)) { seccion = 'attached'; grupo = null; continue; }
@@ -222,7 +225,7 @@ function interpretar(texto) {
     }
     const mu = l.match(reUnidad);
     if (!mu) continue;
-    const u = { nombre: mu[1].trim(), pts: parseInt(mu[2], 10), rol: null, warlord: false, mejora: null, n: 1 };
+    const u = { nombre: mu[1].trim(), pts: parseInt(mu[2], 10), rol: null, warlord: false, mejora: null, armas: [], n: 1 };
     ultima = u;
     if (seccion === 'attached' && grupo) grupo.pend.push(u);
     else if (seccion === 'cat' && cat) cat.unidades.push(u);
@@ -425,8 +428,8 @@ function dibujarNombre(x, lineas, px, cy, s, color) {
 function agrupar(unidades) {
   const mapa = new Map();
   for (const u of unidades) {
-    const k = u.nombre + '|' + u.pts;
-    if (!mapa.has(k)) mapa.set(k, { nombre:u.nombre, pts:0, n:0, warlord:false, mejora:null });
+    const k = u.nombre + '|' + u.pts + '|' + (u.armas || []).join(',');
+    if (!mapa.has(k)) mapa.set(k, { nombre:u.nombre, pts:0, n:0, warlord:false, mejora:null, armas:[...(u.armas || [])] });
     const g = mapa.get(k); g.n++; g.pts += u.pts;
     if (g.n === 1) { g.warlord = u.warlord; g.mejora = u.mejora; } else { g.warlord = false; g.mejora = null; }
   }
@@ -448,7 +451,13 @@ function construirBloques(lista, op) {
 }
 function chipsDe(u, op) {
   const c = [];
-  if (op.mejoras) { if (u.warlord) c.push({ t:'★ WARLORD', tipo:'oro' }); if (u.mejora) c.push({ t:'✦ ' + u.mejora, tipo:'azul' }); }
+  if (op.mejoras) {
+    if (u.warlord) c.push({ t:'★ WARLORD', tipo:'oro' });
+    if (u.mejora) c.push({ t:'✦ ' + u.mejora, tipo:'azul' });
+  }
+  if (u.armas && u.armas.length) {
+    u.armas.forEach(a => c.push({ t:'⚔ ' + a, tipo:'azul' }));
+  }
   return c;
 }
 function anchoChips(x, chips) {
