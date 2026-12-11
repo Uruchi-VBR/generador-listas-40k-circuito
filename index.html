@@ -386,15 +386,16 @@ function insignia(x, txt, xr, cy, s, grande) {
   x.font = `700 ${(grande ? 23 : 22)*s}px ${FC}`;
   const w = x.measureText(txt).width + 26*s, h = (grande ? 36 : 34)*s;
   x.beginPath(); x.roundRect(xr - w, cy - h/2, w, h, 9*s);
-  x.fillStyle = 'rgba(212, 175, 55, 0.14)'; x.fill();
-  x.strokeStyle = 'rgba(212, 175, 55, 0.55)'; x.lineWidth = 1.5*s; x.stroke();
+  x.fillStyle = 'rgba(224,169,59,0.13)'; x.fill();
+  x.strokeStyle = PAL.oro; x.lineWidth = 1.6*s; x.stroke();
   x.fillStyle = PAL.oroClaro; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(txt, xr - w/2, cy + 1*s); x.textAlign = 'left';
   return w;
 }
-function dibujarChips(x, chips, X, cy, s) {
-  let px = X;
-  chips.forEach(c => {
+function dibujarChips(x, chips, X, cy, s, xr) {
+  const izq = chips.filter(c => c.grupo !== 'arma');
+  const der = chips.filter(c => c.grupo === 'arma');
+  const pintar = (c, px) => {
     x.font = `700 ${19*s}px ${FC}`;
     const w = x.measureText(c.t).width + 28*s, h = 28*s, oro = c.tipo === 'oro';
     x.beginPath(); x.roundRect(px, cy - h/2, w, h, h/2);
@@ -402,8 +403,20 @@ function dibujarChips(x, chips, X, cy, s) {
     x.strokeStyle = oro ? 'rgba(212, 175, 55, 0.65)' : 'rgba(0, 210, 255, 0.45)'; x.lineWidth = 1.4*s; x.stroke();
     x.fillStyle = oro ? PAL.oroClaro : '#bae6fd'; x.textAlign = 'left'; x.textBaseline = 'middle';
     x.fillText(c.t, px + 14*s, cy + 1*s);
-    px += w + 10*s;
-  });
+    return w;
+  };
+  let px = X;
+  izq.forEach(c => { px += pintar(c, px) + 10*s; });
+  if (der.length && xr !== undefined) {
+    let rx = xr;
+    for (let i = der.length - 1; i >= 0; i--) {
+      x.font = `700 ${19*s}px ${FC}`;
+      const w = x.measureText(der[i].t).width + 28*s;
+      rx -= w;
+      pintar(der[i], rx);
+      rx -= 10*s;
+    }
+  }
 }
 // parte el nombre en líneas para que quepa en maxBase (unidades base, fuente 600 31px)
 function envolver(x, texto, maxBase) {
@@ -452,11 +465,11 @@ function construirBloques(lista, op) {
 function chipsDe(u, op) {
   const c = [];
   if (op.mejoras) {
-    if (u.warlord) c.push({ t:'★ WARLORD', tipo:'oro' });
-    if (u.mejora) c.push({ t:'✦ ' + u.mejora, tipo:'azul' });
+    if (u.warlord) c.push({ t:'★ WARLORD', tipo:'oro', grupo:'mejora' });
+    if (u.mejora) c.push({ t:'✦ ' + u.mejora, tipo:'azul', grupo:'mejora' });
   }
   if (u.armas && u.armas.length) {
-    u.armas.forEach(a => c.push({ t:'⚔ ' + a, tipo:'azul' }));
+    u.armas.forEach(a => c.push({ t:'⚔ ' + a, tipo:'azul', grupo:'arma' }));
   }
   return c;
 }
@@ -596,7 +609,7 @@ function dibujarUnidad(x, u, X, Y, W, H, s, v, op) {
     x.fillText('×' + u.n, fin + 12*s, cy + (L - 1)*B.LH*s/2 + 1*s);
   }
   if (op.pts) insignia(x, ptsTxt(u.pts), X + W - 18*s, cy, s, false);
-  if (u.chips.length) dibujarChips(x, u.chips, X + 22*s, Y + rowH + B.CHIP*s*v/2 - 4*s, s);
+  if (u.chips.length) dibujarChips(x, u.chips, X + 22*s, Y + rowH + B.CHIP*s*v/2 - 11*s, s, X + W - 18*s);
 }
 function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
   // Tarjeta unificada con sutil matiz cian/dorado sobre fondo oscuro cósmico
@@ -636,7 +649,7 @@ function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
       x.fillText(ptsTxt(f.u.pts), xr, cy + 1*s); x.textAlign = 'left';
     }
     y += rowH;
-    if (f.ch.length) { dibujarChips(x, f.ch, tx, y + B.CHIP*s*v/2 - 4*s, s); y += B.CHIP*s*v; }
+    if (f.ch.length) { dibujarChips(x, f.ch, tx, y + B.CHIP*s*v/2 - 11*s, s, X + W - 22*s); y += B.CHIP*s*v; }
   });
 }
 
