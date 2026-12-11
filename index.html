@@ -212,7 +212,7 @@ function interpretar(texto) {
       continue;
     }
     if (/^attached units?$/i.test(l)) { seccion = 'attached'; grupo = null; continue; }
-    if (/^attached unit\s*\d+$/i.test(l)) { seccion = 'attached'; grupo = { pend:[] }; lista.attached.push(grupo); continue; }
+    if (/^attached unit\s*\d+$/i.test(l)) { seccion = 'attached'; grupo = { titulo: l.toUpperCase(), pend:[] }; lista.attached.push(grupo); continue; }
     if (/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ \-&]+$/.test(l) && l.length > 3) {
       seccion = 'cat'; grupo = null; ultima = null;
       cat = { nombre: l, unidades: [] }; lista.categorias.push(cat); continue;
@@ -451,7 +451,7 @@ function agrupar(unidades) {
 function construirBloques(lista, op) {
   const bloques = [];
   if (lista.attached.length) {
-    const items = lista.attached.map(g => ({ tipo:'grupo', leaders:g.leaders, guards:g.guards }));
+    const items = lista.attached.map((g, idx) => ({ tipo:'grupo', titulo: g.titulo || `ATTACHED UNIT ${idx + 1}`, leaders:g.leaders, guards:g.guards }));
     bloques.push({ titulo:'ATTACHED UNITS', tipo:'attached', items,
       total: lista.attached.reduce((a, g) => a + [...g.leaders, ...g.guards].reduce((b, u) => b + u.pts, 0), 0) });
   }
@@ -491,17 +491,25 @@ function prepGrupo(x, g, op) {
   g.filas = [...g.leaders.map(u => ({ u, rol:'leader' })), ...g.guards.map(u => ({ u, rol:'guard' }))];
   g.tot = g.filas.reduce((a, f) => a + f.u.pts, 0);
   g.hayDiv = g.leaders.length > 0 && g.guards.length > 0;
-  let minW = 0, need = 0, h0 = B.GPAD*2 + (g.hayDiv ? B.DIV : 0);
+  g.hasHeader = g.filas.length > 0;
+  let minW = 0, need = 0, h0 = B.GPAD*2 + (g.hayDiv ? B.DIV : 0) + (g.hasHeader ? 42 : 0);
   g.filas.forEach((f, i) => {
-    f.tag = f.rol === 'leader' ? 'LÍDER' : 'ESCUADRA';
-    f.over = 22 + mw(x, f.tag, 700, 17) + 24 + 14 + 20 +
-      (op.pts ? 14 + mw(x, ptsTxt(f.u.pts), 600, 21) + (i === 0 ? 14 + mw(x, ptsTxt(g.tot), 700, 23) + 26 : 0) : 0);
+    f.tag = f.rol === 'leader' ? 'LÍDER' : '';
+    const tagSpace = f.tag ? (mw(x, f.tag, 700, 17) + 24 + 14) : 0;
+    f.over = 22 + tagSpace + 20 +
+      (op.pts ? 14 + mw(x, ptsTxt(f.u.pts), 600, 21) : 0);
     f.ch = chipsDe(f.u, op);
     const wc = f.ch.length ? 22 + anchoChips(x, f.ch) + 20 : 0;
     minW = Math.max(minW, f.over + maxPalabra(x, f.u.nombre), wc);
     need = Math.max(need, f.over + mw(x, f.u.nombre, 600, 31), wc);
     h0 += B.ROW + (f.ch.length ? B.CHIP : 0);
   });
+  if (g.hasHeader) {
+    const wt = 22 + 24 + mw(x, g.titulo || 'ATTACHED UNIT', 700, 20, FT) +
+      (op.pts ? 18 + mw(x, ptsTxt(g.tot), 700, 23) + 26 : 0) + 22;
+    minW = Math.max(minW, wt);
+    need = Math.max(need, wt);
+  }
   g.minW = minW; g.need = need; g.h0 = h0;
 }
 function prepararBloques(x, bloques, op) {
@@ -521,7 +529,7 @@ function layUnidad(x, u, W, s) {
   u.lay = { lineas, h: B.ROW + (lineas.length - 1)*B.LH + (u.chips.length ? B.CHIP : 0) };
 }
 function layGrupo(x, g, W, s) {
-  let h = B.GPAD*2 + (g.hayDiv ? B.DIV : 0);
+  let h = B.GPAD*2 + (g.hayDiv ? B.DIV : 0) + (g.hasHeader ? 42 : 0);
   g.lay = g.filas.map(f => {
     const lineas = envolver(x, f.u.nombre, W/s - f.over);
     const rh = B.ROW + (lineas.length - 1)*B.LH;
@@ -586,16 +594,14 @@ function planificar(x, bloques, op) {
 // ================= Dibujo de bloques =================
 function cabeceraBloque(x, b, X, Y, W, H, s, op) {
   const g = x.createLinearGradient(X, 0, X + W, 0);
-  g.addColorStop(0, 'rgba(8, 51, 68, 0.78)');
-  g.addColorStop(0.55, 'rgba(15, 23, 42, 0.75)');
-  g.addColorStop(1, 'rgba(7, 13, 26, 0.15)');
+  g.addColorStop(0, 'rgba(47,155,255,0.32)'); g.addColorStop(1, 'rgba(47,155,255,0.05)');
   x.beginPath(); x.roundRect(X, Y, W, H, 10*s); x.fillStyle = g; x.fill();
   x.fillStyle = PAL.oro; x.beginPath(); x.roundRect(X, Y, 5*s, H, 3*s); x.fill();
-  rombo(x, X + 26*s, Y + H/2, 8*s, '#00d2ff', true);
-  x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `700 ${26*s}px ${FT}`; x.fillStyle = PAL.oroClaro;
+  rombo(x, X + 26*s, Y + H/2, 8*s, PAL.azul, true);
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `700 ${26*s}px ${FT}`; x.fillStyle = PAL.oro;
   x.fillText(b.titulo, X + 46*s, Y + H/2 + 1*s);
   if (op.pts) {
-    x.font = `700 ${22*s}px ${FC}`; x.fillStyle = '#7dd3fc'; x.textAlign = 'right';
+    x.font = `700 ${22*s}px ${FC}`; x.fillStyle = PAL.azulClaro; x.textAlign = 'right';
     x.fillText(ptsTxt(b.total), X + W - 16*s, Y + H/2 + 1*s); x.textAlign = 'left';
   }
 }
@@ -623,6 +629,32 @@ function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
   x.strokeStyle = 'rgba(212, 175, 55, 0.18)'; x.lineWidth = 1; x.stroke();
 
   let y = Y + B.GPAD*s*v;
+  if (g.hasHeader) {
+    const topH = 42*s*v;
+    const cyHdr = y + topH/2 - 2*s;
+    rombo(x, X + 28*s, cyHdr, 6.5*s, PAL.azul, true);
+    x.font = `700 ${20*s}px ${FT}`;
+    x.fillStyle = PAL.oroClaro;
+    x.textAlign = 'left';
+    x.textBaseline = 'middle';
+    x.fillText(g.titulo || 'ATTACHED UNIT', X + 44*s, cyHdr + 1*s);
+    if (op.pts) {
+      insignia(x, ptsTxt(g.tot), X + W - 22*s, cyHdr, s, true);
+    }
+    const sepY = y + topH - 4*s;
+    const sepGrad = x.createLinearGradient(X + 22*s, 0, X + W - 22*s, 0);
+    sepGrad.addColorStop(0, 'rgba(0, 210, 255, 0.45)');
+    sepGrad.addColorStop(1, 'rgba(212, 175, 55, 0.08)');
+    x.save();
+    x.strokeStyle = sepGrad;
+    x.lineWidth = 1.2*s;
+    x.beginPath();
+    x.moveTo(X + 22*s, sepY);
+    x.lineTo(X + W - 22*s, sepY);
+    x.stroke();
+    x.restore();
+    y += topH;
+  }
   g.filas.forEach((f, i) => {
     if (i === g.leaders.length && g.hayDiv) {
       const dy = y + B.DIV*s*v/2;
@@ -634,19 +666,21 @@ function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
     }
     const lay = g.lay[i];
     const rowH = lay.rh*s*v, cy = y + rowH/2, tx = X + 22*s, lider = f.rol === 'leader';
-    x.font = `700 ${17*s}px ${FC}`;
-    const tw = x.measureText(f.tag).width + 24*s, th = 26*s;
-    x.beginPath(); x.roundRect(tx, cy - th/2, tw, th, 6*s);
-    x.fillStyle = lider ? 'rgba(0, 210, 255, 0.16)' : 'rgba(212, 175, 55, 0.15)'; x.fill();
-    x.strokeStyle = lider ? 'rgba(0, 210, 255, 0.55)' : 'rgba(212, 175, 55, 0.55)'; x.lineWidth = 1.4*s; x.stroke();
-    x.fillStyle = lider ? '#7dd3fc' : PAL.oroClaro; x.textAlign = 'left'; x.textBaseline = 'middle';
-    x.fillText(f.tag, tx + 12*s, cy + 1*s);
-    dibujarNombre(x, lay.lineas, tx + tw + 14*s, cy, s, PAL.texto);
+    let nameX = tx;
+    if (f.tag) {
+      x.font = `700 ${17*s}px ${FC}`;
+      const tw = x.measureText(f.tag).width + 24*s, th = 26*s;
+      x.beginPath(); x.roundRect(tx, cy - th/2, tw, th, 6*s);
+      x.fillStyle = lider ? 'rgba(0, 210, 255, 0.16)' : 'rgba(212, 175, 55, 0.15)'; x.fill();
+      x.strokeStyle = lider ? 'rgba(0, 210, 255, 0.55)' : 'rgba(212, 175, 55, 0.55)'; x.lineWidth = 1.4*s; x.stroke();
+      x.fillStyle = lider ? '#7dd3fc' : PAL.oroClaro; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillText(f.tag, tx + 12*s, cy + 1*s);
+      nameX = tx + tw + 14*s;
+    }
+    dibujarNombre(x, lay.lineas, nameX, cy, s, PAL.texto);
     if (op.pts) {
-      let xr = X + W - 22*s;
-      if (i === 0) { const wp = insignia(x, ptsTxt(g.tot), xr, cy, s, true); xr -= wp + 14*s; }
       x.font = `600 ${21*s}px ${FC}`; x.fillStyle = PAL.azulClaro; x.textAlign = 'right';
-      x.fillText(ptsTxt(f.u.pts), xr, cy + 1*s); x.textAlign = 'left';
+      x.fillText(ptsTxt(f.u.pts), X + W - 22*s, cy + 1*s); x.textAlign = 'left';
     }
     y += rowH;
     if (f.ch.length) { dibujarChips(x, f.ch, tx, y + B.CHIP*s*v/2 - 11*s, s, X + W - 22*s); y += B.CHIP*s*v; }
