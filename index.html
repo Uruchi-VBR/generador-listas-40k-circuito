@@ -210,43 +210,4 @@ function interpretar(texto) {
       continue;
     }
     if (/^attached units?$/i.test(l)) { seccion = 'attached'; grupo = null; continue; }
-    if (/^attached unit\s*\d+$/i.test(l)) { seccion = 'attached'; grupo = { titulo: l.toUpperCase(), pend:[] }; lista.attached.push(grupo); continue; }
-    if (/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ \-&]+$/.test(l) && l.length > 3) {
-      seccion = 'cat'; grupo = null; ultima = null;
-      cat = { nombre: l, unidades: [] }; lista.categorias.push(cat); continue;
-    }
-    if (!seccion) {
-      if (/detachment points?/i.test(l)) { lista.destacamentos = l.replace(/\s*\(.*?detachment points?\)\s*$/i, '').trim(); continue; }
-      const d = normDisp(l); if (d) { lista.disposicion = d; continue; }
-      if (reUnidad.test(l)) { lista.tamano = l; continue; }
-      lista.ejercito.push(l); continue;
-    }
-    const mu = l.match(reUnidad);
-    if (!mu) continue;
-    const u = { nombre: mu[1].trim(), pts: parseInt(mu[2], 10), rol: null, warlord: false, mejora: null, armas: [], n: 1 };
-    ultima = u;
-    if (seccion === 'attached' && grupo) grupo.pend.push(u);
-    else if (seccion === 'cat' && cat) cat.unidades.push(u);
-  }
-  for (const g of lista.attached) {
-    const p = g.pend || [];
-    const hayLider = p.some(u => u.rol === 'leader');
-    g.leaders = p.filter((u, i) => hayLider ? u.rol === 'leader' : i === 0);
-    g.guards  = p.filter((u, i) => hayLider ? u.rol !== 'leader' : i > 0);
-    delete g.pend;
-  }
-  lista.attached = lista.attached.filter(g => g.leaders.length + g.guards.length);
-  lista.categorias = lista.categorias.filter(c => c.unidades.length);
-  return lista;
-}
-// ==END PARSE==
-
-// ================= Utilidades de dibujo =================
-const $ = id => document.getElementById(id);
-const FT = 'Cinzel, Georgia, serif';
-const FC = 'Rajdhani, "Segoe UI", Arial, sans-serif';
-const MX = 60, HUECO = 32, TOP = 252, BASE = ALTO - 88, A = BASE - TOP, LIBRE = ANCHO - 2*MX;
-const B = { HDR:56, HDR_GAP:14, ROW:60, LH:36, CHIP:36, GAP:14, BLOCK_GAP:28, GPAD:8, DIV:30 };
-
-function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; }
-function mw(x, txt, peso, px, fam) { x.font = `${peso} ${px}px ${fam || FC}`; return x.measureText(txt).width
+    if (/
