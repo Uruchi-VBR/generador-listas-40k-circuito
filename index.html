@@ -50,7 +50,7 @@ const NOMBRES_DISPOSICION = {
   'disruption':'DISRUPTION','reconnaissance':'RECONNAISSANCE'
 };
 const PAL = { fondo:'#05080f', oro:'#e0a93b', oroClaro:'#f6dc94', azul:'#2f9bff', azulClaro:'#9bd6ff', texto:'#eef4ff' };
-const S_MIN = 0.8;     // tamaño mínimo de letra (1 = normal). Solo si no se alcanza se apilan categorías en una misma columna
+const S_MIN = 0.8;     // tamaño mínimo de letra (1 = normal). Solo si no se alcanza se abre 4ª columna
 const S_MAX = 1.5;     // tamaño máximo de letra
 const V_MAX = 2.0;     // cuánto se pueden estirar en vertical las tarjetas para rellenar el hueco
 
@@ -273,12 +273,11 @@ function estrella(x, cx, cy, r, col) {
   x.closePath(); x.fill(); x.restore();
 }
 
-// Fondo cósmico con nebulosas cian/doradas y runas arcanas de la versión anterior
+// Fondo cósmico con nebulosas cian/doradas y runas arcanas
 function fondo(x, tipo) {
   if (tipo === 'transparente') { x.clearRect(0, 0, ANCHO, ALTO); return; }
   if (tipo === 'plano') { x.fillStyle = PAL.fondo; x.fillRect(0, 0, ANCHO, ALTO); return; }
   if (tipo === 'cosmico') {
-    // Degradado base profundo
     const g = x.createLinearGradient(0, 0, ANCHO, ALTO);
     g.addColorStop(0, '#04070d');
     g.addColorStop(0.5, '#091122');
@@ -286,7 +285,6 @@ function fondo(x, tipo) {
     x.fillStyle = g;
     x.fillRect(0, 0, ANCHO, ALTO);
 
-    // Nebulosas radiales (cian arriba-izquierda, dorado abajo-derecha y aura central)
     const r1 = x.createRadialGradient(ANCHO * 0.15, ALTO * 0.20, 20, ANCHO * 0.15, ALTO * 0.20, ANCHO * 0.45);
     r1.addColorStop(0, 'rgba(0, 210, 255, 0.16)');
     r1.addColorStop(1, 'rgba(0, 210, 255, 0)');
@@ -305,7 +303,6 @@ function fondo(x, tipo) {
     x.fillStyle = r3;
     x.fillRect(0, 0, ANCHO, ALTO);
 
-    // Estelas arcanas y círculos rúnicos sutiles
     x.save();
     x.globalAlpha = 0.22;
 
@@ -335,7 +332,6 @@ function fondo(x, tipo) {
     x.bezierCurveTo(1750, 655, 1915, 895, 2100, 800);
     x.stroke();
 
-    // Círculo rúnico superior derecho
     x.setLineDash([5, 10]);
     x.strokeStyle = '#00d2ff';
     x.lineWidth = 1.6;
@@ -350,7 +346,6 @@ function fondo(x, tipo) {
     x.arc(1800, 200, 122, 0, Math.PI * 2);
     x.stroke();
 
-    // Destellos estelares dispersos
     const estrellas = [
       [280, 180, 3], [520, 410, 2], [960, 290, 3.5], [1420, 520, 2.5],
       [340, 890, 2.5], [820, 960, 3], [1560, 1040, 2.5], [1720, 620, 2]
@@ -554,14 +549,27 @@ function colAlto(x, col, W, s) {
 // ================= Reparto en columnas =================
 function asignar(bloques, k) {
   const cols = Array.from({ length:k }, () => ({ b:[], alto:0, minW:0, need:0 }));
-  const poner = (c, b) => { c.alto += b.fix + b.var0 + (c.b.length ? B.BLOCK_GAP : 0); c.minW = Math.max(c.minW, b.minW); c.need = Math.max(c.need, b.need); c.b.push(b); };
+  const poner = (c, b) => {
+    c.alto += b.fix + b.var0 + (c.b.length ? B.BLOCK_GAP : 0);
+    c.minW = Math.max(c.minW, b.minW);
+    c.need = Math.max(c.need, b.need);
+    c.b.push(b);
+  };
   let resto = bloques, desde = 0;
-  if (bloques[0] && bloques[0].tipo === 'attached' && k > 1) { poner(cols[0], bloques[0]); resto = bloques.slice(1); desde = 1; }
+  if (bloques[0] && bloques[0].tipo === 'attached' && k > 1) {
+    poner(cols[0], bloques[0]);
+    resto = bloques.slice(1);
+    desde = 1;
+  }
   const libres = cols.slice(desde);
-  resto.forEach((b, i) => {
-    const c = i < libres.length ? libres[i] : libres.reduce((a, z) => a.alto <= z.alto ? a : z);
+  const ordenados = [...resto].sort((a, b) => (b.fix + b.var0) - (a.fix + a.var0));
+  ordenados.forEach(b => {
+    const c = libres.reduce((a, z) => a.alto <= z.alto ? a : z);
     poner(c, b);
   });
+  const ordenOriginal = new Map(bloques.map((b, idx) => [b, idx]));
+  cols.forEach(c => c.b.sort((a, b) => ordenOriginal.get(a) - ordenOriginal.get(b)));
+
   const cs = cols.filter(c => c.b.length);
   const libre = LIBRE - HUECO*(cs.length - 1);
   const suma = cs.reduce((a, c) => a + (c.minW + c.need)/2, 0);
@@ -583,11 +591,22 @@ function evaluar(x, cols) {
 function planificar(x, bloques, op) {
   prepararBloques(x, bloques, op);
   let mejor = null;
-  for (let k = bloques.length; k >= 1; k--) {
+  const maxColsPreferidas = Math.min(bloques.length, 3);
+
+  // 1. Priorizar como máximo 3 columnas apilando las categorías más cortas
+  for (let k = maxColsPreferidas; k >= 1; k--) {
     const ev = evaluar(x, asignar(bloques, k));
-    if (ev.s >= S_MIN) return ev;          // primera disposición sin apilar que cabe con letra legible
+    if (ev.s >= S_MIN) return ev;
     if (!mejor || ev.s > mejor.s) mejor = ev;
   }
+
+  // 2. Solo si en 3 columnas no cabe sin bajar de S_MIN, abrir 4 o más columnas
+  for (let k = maxColsPreferidas + 1; k <= bloques.length; k++) {
+    const ev = evaluar(x, asignar(bloques, k));
+    if (ev.s >= S_MIN) return ev;
+    if (!mejor || ev.s > mejor.s) mejor = ev;
+  }
+
   return mejor;
 }
 
@@ -618,7 +637,6 @@ function dibujarUnidad(x, u, X, Y, W, H, s, v, op) {
   if (u.chips.length) dibujarChips(x, u.chips, X + 22*s, Y + rowH + B.CHIP*s*v/2 - 11*s, s, X + W - 18*s);
 }
 function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
-  // Tarjeta unificada con sutil matiz cian/dorado sobre fondo oscuro cósmico
   const gradGrp = x.createLinearGradient(X, Y, X, Y + H);
   gradGrp.addColorStop(0, 'rgba(8, 51, 68, 0.42)');
   gradGrp.addColorStop(0.5, 'rgba(7, 13, 26, 0.90)');
@@ -689,7 +707,6 @@ function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
 
 // ================= Cabecera principal, pie y renderizado =================
 function dibujarCabecera(x, lista, bloques, op) {
-  // Título del roster
   const titulo = (lista.titulo || 'LISTA DE EJÉRCITO').toUpperCase();
   x.font = `900 54px ${FT}`;
   const gradTit = x.createLinearGradient(MX, 0, MX + 950, 0);
@@ -702,7 +719,6 @@ function dibujarCabecera(x, lista, bloques, op) {
   rombo(x, MX + 10, 78, 10, PAL.azul, true);
   x.fillText(titulo, MX + 34, 80);
 
-  // Marca de agua arriba a la derecha
   if (MARCA) {
     x.font = `700 22px ${FT}`;
     const mwMarca = x.measureText(MARCA).width + 52;
@@ -715,7 +731,6 @@ function dibujarCabecera(x, lista, bloques, op) {
     x.fillText(MARCA, bx + 38, by + bh/2 + 1);
   }
 
-  // Fila de píldoras: Facción, Destacamento, Disposición y Tamaño
   let px = MX;
   const py = 156, ph = 42;
 
@@ -748,7 +763,6 @@ function dibujarCabecera(x, lista, bloques, op) {
     pill(lista.tamano.toUpperCase(), 'rgba(56, 189, 248, 0.14)', 'rgba(155, 214, 255, 0.5)', '#d8ecff', false);
   }
 
-  // Línea separadora dorada/cian
   const lg = x.createLinearGradient(MX, 0, ANCHO - MX, 0);
   lg.addColorStop(0, PAL.oro);
   lg.addColorStop(0.5, PAL.azul);
@@ -827,7 +841,6 @@ function generar() {
   let curX = MX;
   cols.forEach(c => {
     const a = colAlto(x, c, c.W, s);
-    // Factor de estiramiento vertical v para que las tarjetas rellenen todo el alto disponible A
     const vRaw = a.var > 0 ? (A - s * a.fix) / (s * a.var) : 1;
     const v = Math.max(1, Math.min(V_MAX, vRaw));
 
