@@ -32,7 +32,7 @@
   </select>
 </label>
 <canvas id="lienzo" width="4000" height="2460"></canvas>
-
+ 
 <script>
 // ================= AJUSTES (cambia aquí colores, tamaño y marca) =================
 const ANCHO = 2000, ALTO = 1230;   // interior del marco
@@ -53,24 +53,24 @@ const PAL = { fondo:'#05080f', oro:'#e0a93b', oroClaro:'#f6dc94', azul:'#2f9bff'
 const S_MIN = 0.8;     // tamaño mínimo de letra (1 = normal). Solo si no se alcanza se apilan categorías en una misma columna
 const S_MAX = 1.5;     // tamaño máximo de letra
 const V_MAX = 2.0;     // cuánto se pueden estirar en vertical las tarjetas para rellenar el hueco
-
+ 
 const LISTA_EJEMPLO = `Bloody Grey Knights ❤️🩶 (2000 points)
-
+ 
 Grey Knights
 Warpbane Task Force (3 Detachment Points)
 Purge the Foe
 Strike Force (2000 points)
-
+ 
 Attached Units
 Attached Unit 1
-
+ 
 Castellan Crowe (105 points)
 - Attached as: Leader (Character)
   - Warlord
   - 1x Black Blade of Antwyr
     1x Purifying Flame
     1x Storm Bolter
-
+ 
 Purifier Squad (290 points)
 - Attached as: Bodyguard
   - 1x Knight of the Flame
@@ -83,46 +83,46 @@ Purifier Squad (290 points)
       4x Psycannon
       9x Purifying Flame
       5x Storm Bolter
-
-
+ 
+ 
 CHARACTERS
-
+ 
 Grand Master (115 points)
 - 1x Nemesis force weapon
     1x Psycannon
 - Enhancement: Radiant Champion
-
+ 
 Grand Master in Nemesis Dreadknight (250 points)
 - 1x Fragstorm grenade launcher
     1x Heavy psycannon
     1x Nemesis daemon greathammer
     1x Sublimator
 - Enhancement: Paragon of Sanctity
-
+ 
 Grand Master in Nemesis Dreadknight (240 points)
 - 1x Fragstorm grenade launcher
     1x Heavy psycannon
     1x Nemesis daemon greathammer
     1x Sublimator
-
-
+ 
+ 
 DEDICATED TRANSPORTS
-
+ 
 Razorback (75 points)
 - 1x Armoured tracks
     1x Hunter-killer missile
     1x Storm Bolter
     1x Twin lascannon
-
+ 
 Razorback (75 points)
 - 1x Armoured tracks
     1x Hunter-killer missile
     1x Storm Bolter
     1x Twin lascannon
-
-
+ 
+ 
 OTHER DATASHEETS
-
+ 
 Interceptor Squad (135 points)
 - 1x Interceptor Justicar
   - 1x Nemesis force weapon
@@ -130,7 +130,7 @@ Interceptor Squad (135 points)
 - 4x Interceptor
   - 4x Nemesis force weapon
       4x Storm Bolter
-
+ 
 Interceptor Squad (135 points)
 - 1x Interceptor Justicar
   - 1x Nemesis force weapon
@@ -138,7 +138,7 @@ Interceptor Squad (135 points)
 - 4x Interceptor
   - 4x Nemesis force weapon
       4x Storm Bolter
-
+ 
 Land Raider (220 points)
 - 1x Armoured tracks
     2x Godhammer lascannon
@@ -146,7 +146,7 @@ Land Raider (220 points)
     1x Multi-melta
     1x Storm Bolter
     1x Twin heavy bolter
-
+ 
 Purifier Squad (290 points)
 - 1x Knight of the Flame
   - 1x Nemesis force weapon
@@ -158,10 +158,10 @@ Purifier Squad (290 points)
       4x Psycannon
       9x Purifying Flame
       5x Storm Bolter
-
-
+ 
+ 
 ALLIED UNITS
-
+ 
 Voidsmen-at-Arms (70 points)
 - 1x Voidmaster
   - 1x Artificer shotgun
@@ -174,9 +174,9 @@ Voidsmen-at-Arms (70 points)
       1x Voidsman rotor cannon
 - 1x Canid
   - 1x Vicious bite
-
+ 
 Exported with App Version: v2.8.1 (149), Data Version: v995`;
-
+ 
 // ==PARSE==
 function normDisp(s) {
   s = s.toLowerCase().trim().replace(/priority asset$/, 'priority assets').replace(/^recon$/, 'reconnaissance');
@@ -242,7 +242,7 @@ function interpretar(texto) {
   return lista;
 }
 // ==END PARSE==
-
+ 
 // ================= Utilidades de dibujo =================
 const $ = id => document.getElementById(id);
 const FT = 'Cinzel, Georgia, serif';
@@ -250,7 +250,7 @@ const FC = 'Rajdhani, "Segoe UI", Arial, sans-serif';
 const MX = 60, HUECO = 32, TOP = 252, BASE = ALTO - 88, A = BASE - TOP, LIBRE = ANCHO - 2*MX;
 // medidas base a escala 1
 const B = { HDR:56, HDR_GAP:14, ROW:60, LH:36, CHIP:36, GAP:14, BLOCK_GAP:28, GPAD:8, DIV:30 };
-
+ 
 function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; }
 function mw(x, txt, peso, px, fam) { x.font = `${peso} ${px}px ${fam || FC}`; return x.measureText(txt).width; }
 const ptsTxt = p => `${p} pts`;
@@ -272,7 +272,7 @@ function estrella(x, cx, cy, r, col) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*0.45 : r; x.lineTo(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr); }
   x.closePath(); x.fill(); x.restore();
 }
-
+ 
 // Fondo cósmico con nebulosas cian/doradas y runas arcanas de la versión anterior
 function fondo(x, tipo) {
   if (tipo === 'transparente') { x.clearRect(0, 0, ANCHO, ALTO); return; }
@@ -285,30 +285,30 @@ function fondo(x, tipo) {
     g.addColorStop(1, '#050811');
     x.fillStyle = g;
     x.fillRect(0, 0, ANCHO, ALTO);
-
+ 
     // Nebulosas radiales (cian arriba-izquierda, dorado abajo-derecha y aura central)
     const r1 = x.createRadialGradient(ANCHO * 0.15, ALTO * 0.20, 20, ANCHO * 0.15, ALTO * 0.20, ANCHO * 0.45);
     r1.addColorStop(0, 'rgba(0, 210, 255, 0.16)');
     r1.addColorStop(1, 'rgba(0, 210, 255, 0)');
     x.fillStyle = r1;
     x.fillRect(0, 0, ANCHO, ALTO);
-
+ 
     const r2 = x.createRadialGradient(ANCHO * 0.85, ALTO * 0.75, 20, ANCHO * 0.85, ALTO * 0.75, ANCHO * 0.45);
     r2.addColorStop(0, 'rgba(212, 175, 55, 0.12)');
     r2.addColorStop(1, 'rgba(212, 175, 55, 0)');
     x.fillStyle = r2;
     x.fillRect(0, 0, ANCHO, ALTO);
-
+ 
     const r3 = x.createRadialGradient(ANCHO * 0.50, ALTO * 0.50, 40, ANCHO * 0.50, ALTO * 0.50, ANCHO * 0.65);
     r3.addColorStop(0, 'rgba(14, 116, 144, 0.20)');
     r3.addColorStop(1, 'rgba(14, 116, 144, 0)');
     x.fillStyle = r3;
     x.fillRect(0, 0, ANCHO, ALTO);
-
+ 
     // Estelas arcanas y círculos rúnicos sutiles
     x.save();
     x.globalAlpha = 0.22;
-
+ 
     const gradCyan = x.createLinearGradient(0, 0, ANCHO, 0);
     gradCyan.addColorStop(0, 'rgba(0, 210, 255, 0.1)');
     gradCyan.addColorStop(0.5, 'rgba(56, 189, 248, 0.85)');
@@ -321,7 +321,7 @@ function fondo(x, tipo) {
     x.bezierCurveTo(420, 510, 700, 75, 1250, 400);
     x.bezierCurveTo(1630, 620, 1830, 330, 2130, 475);
     x.stroke();
-
+ 
     const gradGold = x.createLinearGradient(0, 0, ANCHO, 0);
     gradGold.addColorStop(0, 'rgba(212, 175, 55, 0.1)');
     gradGold.addColorStop(0.5, 'rgba(245, 158, 11, 0.65)');
@@ -334,7 +334,7 @@ function fondo(x, tipo) {
     x.bezierCurveTo(500, 745, 930, 1130, 1465, 820);
     x.bezierCurveTo(1750, 655, 1915, 895, 2100, 800);
     x.stroke();
-
+ 
     // Círculo rúnico superior derecho
     x.setLineDash([5, 10]);
     x.strokeStyle = '#00d2ff';
@@ -342,14 +342,14 @@ function fondo(x, tipo) {
     x.beginPath();
     x.arc(1800, 200, 145, 0, Math.PI * 2);
     x.stroke();
-
+ 
     x.setLineDash([]);
     x.strokeStyle = '#d4af37';
     x.lineWidth = 1.2;
     x.beginPath();
     x.arc(1800, 200, 122, 0, Math.PI * 2);
     x.stroke();
-
+ 
     // Destellos estelares dispersos
     const estrellas = [
       [280, 180, 3], [520, 410, 2], [960, 290, 3.5], [1420, 520, 2.5],
@@ -358,11 +358,11 @@ function fondo(x, tipo) {
     estrellas.forEach(([ex, ey, er]) => {
       rombo(x, ex, ey, er * 2.2, '#38bdf8', true);
     });
-
+ 
     x.restore();
     return;
   }
-
+ 
   // Degradado azul clásico
   const g = x.createLinearGradient(0, 0, 0, ALTO);
   g.addColorStop(0, '#050c22'); g.addColorStop(0.55, '#07204a'); g.addColorStop(1, '#0b4a9a');
@@ -371,7 +371,7 @@ function fondo(x, tipo) {
   r.addColorStop(0, 'rgba(60,160,255,0.35)'); r.addColorStop(1, 'rgba(60,160,255,0)');
   x.fillStyle = r; x.fillRect(0, 0, ANCHO, ALTO);
 }
-
+ 
 function tarjeta(x, X, Y, W, H, r, s) {
   const g = x.createLinearGradient(X, Y, X, Y + H);
   g.addColorStop(0, 'rgba(8, 51, 68, 0.42)');
@@ -436,7 +436,7 @@ function dibujarNombre(x, lineas, px, cy, s, color) {
   lineas.forEach((t, i) => x.fillText(t, px, y0 + i*B.LH*s + 1*s));
   return px + x.measureText(lineas[lineas.length - 1]).width;
 }
-
+ 
 // ================= Datos: bloques y medidas =================
 function agrupar(unidades) {
   const mapa = new Map();
@@ -477,7 +477,7 @@ function anchoChips(x, chips) {
   let w = 0; chips.forEach(c => { w += mw(x, c.t, 700, 19) + 28 + 10; }); return w ? w - 10 : 0;
 }
 function maxPalabra(x, t) { return Math.max(...t.split(/\s+/).map(p => mw(x, p, 600, 31))); }
-
+ 
 // anchos mínimos y "ideales" (a escala 1) de cada elemento
 function prepUnidad(x, u, op) {
   u.over = 22 + (u.n > 1 ? 12 + mw(x, '×' + u.n, 700, 28) : 0) + (op.pts ? 16 + mw(x, ptsTxt(u.pts), 700, 22) + 26 : 0) + 20;
@@ -550,7 +550,7 @@ function colAlto(x, col, W, s) {
   });
   return { fix, var:vr };
 }
-
+ 
 // ================= Reparto en columnas =================
 function asignar(bloques, k) {
   const cols = Array.from({ length:k }, () => ({ b:[], alto:0, minW:0, need:0 }));
@@ -590,7 +590,7 @@ function planificar(x, bloques, op) {
   }
   return mejor;
 }
-
+ 
 // ================= Dibujo de bloques =================
 function cabeceraBloque(x, b, X, Y, W, H, s, op) {
   const g = x.createLinearGradient(X, 0, X + W, 0);
@@ -627,7 +627,7 @@ function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
   x.save(); x.shadowColor = 'rgba(0, 210, 255, 0.25)'; x.shadowBlur = 12*s; x.strokeStyle = 'rgba(0, 210, 255, 0.45)'; x.lineWidth = 1.8*s; x.stroke(); x.restore();
   x.beginPath(); x.roundRect(X + 3*s, Y + 3*s, W - 6*s, H - 6*s, Math.max(16*s - 3*s, 2));
   x.strokeStyle = 'rgba(212, 175, 55, 0.18)'; x.lineWidth = 1; x.stroke();
-
+ 
   let y = Y + B.GPAD*s*v;
   if (g.hasHeader) {
     const topH = 42*s*v;
@@ -686,7 +686,7 @@ function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
     if (f.ch.length) { dibujarChips(x, f.ch, tx, y + B.CHIP*s*v/2 - 11*s, s, X + W - 22*s); y += B.CHIP*s*v; }
   });
 }
-
+ 
 // ================= Cabecera principal, pie y renderizado =================
 function dibujarCabecera(x, lista, bloques, op) {
   // Título del roster
@@ -701,7 +701,7 @@ function dibujarCabecera(x, lista, bloques, op) {
   x.textBaseline = 'middle';
   rombo(x, MX + 10, 78, 10, PAL.azul, true);
   x.fillText(titulo, MX + 34, 80);
-
+ 
   // Marca de agua arriba a la derecha
   if (MARCA) {
     x.font = `700 22px ${FT}`;
@@ -714,11 +714,11 @@ function dibujarCabecera(x, lista, bloques, op) {
     x.fillStyle = PAL.oroClaro; x.textAlign = 'left';
     x.fillText(MARCA, bx + 38, by + bh/2 + 1);
   }
-
+ 
   // Fila de píldoras: Facción, Destacamento, Disposición y Tamaño
   let px = MX;
   const py = 156, ph = 42;
-
+ 
   const pill = (texto, bg, borde, colTexto, conEstrella) => {
     if (!texto) return;
     x.font = `700 23px ${FC}`;
@@ -732,7 +732,7 @@ function dibujarCabecera(x, lista, bloques, op) {
     x.fillText(texto, px + padL, py + 1);
     px += w + 14;
   };
-
+ 
   if (lista.ejercito.length) {
     pill(lista.ejercito.join(' • ').toUpperCase(), 'rgba(0, 210, 255, 0.14)', PAL.azul, PAL.azulClaro, false);
   }
@@ -747,7 +747,7 @@ function dibujarCabecera(x, lista, bloques, op) {
   if (lista.tamano) {
     pill(lista.tamano.toUpperCase(), 'rgba(56, 189, 248, 0.14)', 'rgba(155, 214, 255, 0.5)', '#d8ecff', false);
   }
-
+ 
   // Línea separadora dorada/cian
   const lg = x.createLinearGradient(MX, 0, ANCHO - MX, 0);
   lg.addColorStop(0, PAL.oro);
@@ -760,7 +760,7 @@ function dibujarCabecera(x, lista, bloques, op) {
   x.lineTo(ANCHO - MX, 208);
   x.stroke();
 }
-
+ 
 function dibujarPie(x, lista, bloques, op) {
   const yLinea = ALTO - 64;
   const lg = x.createLinearGradient(MX, 0, ANCHO - MX, 0);
@@ -772,46 +772,46 @@ function dibujarPie(x, lista, bloques, op) {
   x.moveTo(MX, yLinea);
   x.lineTo(ANCHO - MX, yLinea);
   x.stroke();
-
+ 
   const totalUnidades = lista.attached.reduce((a, g) => a + g.leaders.length + g.guards.length, 0) +
                         lista.categorias.reduce((a, c) => a + c.unidades.length, 0);
   const sumaPts = bloques.reduce((a, b) => a + b.total, 0) || lista.totalPts;
-
+ 
   x.font = `600 22px ${FC}`;
   x.fillStyle = PAL.azulClaro;
   x.textAlign = 'left';
   x.textBaseline = 'middle';
   x.fillText(`${bloques.length} SECCIONES • ${totalUnidades} UNIDADES`, MX, ALTO - 34);
-
+ 
   if (op.pts && sumaPts > 0) {
     x.font = `700 25px ${FC}`;
     x.fillStyle = PAL.oroClaro;
-    x.textAlign = 'right';
-    x.fillText(`TOTAL EJÉRCITO: ${sumaPts} PTS`, ANCHO - MX, ALTO - 34);
+    x.textAlign = 'center';
+    x.fillText(`TOTAL EJÉRCITO: ${sumaPts} PTS`, ANCHO / 2, ALTO - 34);
     x.textAlign = 'left';
   }
 }
-
+ 
 function generar() {
   const canvas = $('lienzo');
   const x = canvas.getContext('2d');
   x.save();
   x.scale(CALIDAD, CALIDAD);
-
+ 
   const op = {
     pts: $('op-pts').checked,
     mejoras: $('op-mej').checked,
     agrupar: $('op-agr').checked,
     fondo: $('op-fondo').value
   };
-
+ 
   fondo(x, op.fondo);
-
+ 
   const lista = interpretar($('entrada').value);
   const bloques = construirBloques(lista, op);
-
+ 
   dibujarCabecera(x, lista, bloques, op);
-
+ 
   if (!bloques.length) {
     x.font = `600 32px ${FT}`;
     x.fillStyle = 'rgba(246, 220, 148, 0.5)';
@@ -821,24 +821,24 @@ function generar() {
     x.restore();
     return;
   }
-
+ 
   const { cols, s } = planificar(x, bloques, op);
-
+ 
   let curX = MX;
   cols.forEach(c => {
     const a = colAlto(x, c, c.W, s);
     // Factor de estiramiento vertical v para que las tarjetas rellenen todo el alto disponible A
     const vRaw = a.var > 0 ? (A - s * a.fix) / (s * a.var) : 1;
     const v = Math.max(1, Math.min(V_MAX, vRaw));
-
+ 
     let curY = TOP;
     c.b.forEach((b, bi) => {
       if (bi > 0) curY += B.BLOCK_GAP * s * v;
-
+ 
       const hdrH = B.HDR * s;
       cabeceraBloque(x, b, curX, curY, c.W, hdrH, s, op);
       curY += hdrH + B.HDR_GAP * s;
-
+ 
       b.items.forEach((it, idx) => {
         if (idx > 0) curY += B.GAP * s * v;
         if (it.tipo === 'grupo') {
@@ -852,14 +852,14 @@ function generar() {
         }
       });
     });
-
+ 
     curX += c.W + HUECO;
   });
-
+ 
   dibujarPie(x, lista, bloques, op);
   x.restore();
 }
-
+ 
 function descargar() {
   generar();
   const link = document.createElement('a');
@@ -867,7 +867,7 @@ function descargar() {
   link.href = $('lienzo').toDataURL('image/png');
   link.click();
 }
-
+ 
 window.addEventListener('DOMContentLoaded', () => {
   $('entrada').value = LISTA_EJEMPLO;
   document.fonts.ready.then(() => generar());
@@ -875,3 +875,4 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+ 
