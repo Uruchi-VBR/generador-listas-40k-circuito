@@ -182,6 +182,190 @@ function normDisp(s) {
   s = s.toLowerCase().trim().replace(/priority asset$/, 'priority assets').replace(/^recon$/, 'reconnaissance');
   return COLORES_DISPOSICION[s] ? s : null;
 }
+function quitarPuntos(s) { return s.replace(/\s*\(\s*\d+\s*(points?|puntos?|pts<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Generador de tarjetas de listas 40K - El Circuito Infinito</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { background:#05080f; color:#e8eefc; font-family:'Segoe UI', Arial, sans-serif; margin:20px; }
+  h2 { font-family:'Cinzel', Georgia, serif; color:#f6dc94; letter-spacing:1px; }
+  textarea { width:100%; height:200px; background:#070d1e; color:#eee; border:1px solid #e0a93b; border-radius:8px; padding:10px; font-size:14px; box-sizing:border-box; }
+  button { background:#e0a93b; color:#05080f; border:0; border-radius:6px; padding:10px 18px; font-weight:bold; cursor:pointer; margin:10px 8px 10px 0; font-size:15px; transition:opacity .2s; }
+  button:hover { opacity:0.9; }
+  label { margin-right:18px; font-size:14px; white-space:nowrap; cursor:pointer; }
+  select { background:#070d1e; color:#eee; border:1px solid #e0a93b; border-radius:4px; padding:4px 8px; }
+  canvas { width:100%; max-width:1100px; border:1px solid rgba(0,210,255,0.25); border-radius:8px; display:block; margin-top:12px; box-shadow:0 12px 35px rgba(0,0,0,0.65); }
+</style>
+</head>
+<body>
+<h2>EL CIRCUITO INFINITO • Generador de Tarjetas 40K</h2>
+<textarea id="entrada" placeholder="Pega aquí la lista exportada de la app oficial..."></textarea><br>
+<button onclick="generar()">Generar tarjeta</button>
+<button onclick="descargar()">Descargar PNG</button><br>
+<label><input type="checkbox" id="op-pts" checked onchange="generar()"> Mostrar puntos</label>
+<label><input type="checkbox" id="op-mej" checked onchange="generar()"> Mostrar Warlord y mejoras</label>
+<label><input type="checkbox" id="op-agr" onchange="generar()"> Agrupar unidades repetidas</label>
+<label>Fondo:
+  <select id="op-fondo" onchange="generar()">
+    <option value="cosmico" selected>Cósmico Arcano (Nebulosa y Runas)</option>
+    <option value="plano">Plano oscuro</option>
+    <option value="degradado">Degradado azul</option>
+    <option value="transparente">Transparente</option>
+  </select>
+</label>
+<canvas id="lienzo" width="4000" height="2460"></canvas>
+
+<script>
+// ================= AJUSTES (cambia aquí colores, tamaño y marca) =================
+const ANCHO = 2000, ALTO = 1230;   // interior del marco
+const CALIDAD = 2;                 // 2 = PNG al doble de resolución (4000 x 2460)
+const MARCA = 'EL CIRCUITO INFINITO';   // etiqueta de arriba a la derecha ('' para quitarla)
+const COLORES_DISPOSICION = {
+  'take and hold':   '#3fb950',  // verde
+  'purge the foe':   '#e5484d',  // rojo
+  'priority assets': '#f2c744',  // amarillo
+  'disruption':      '#3b82f6',  // azul
+  'reconnaissance':  '#2dd4bf'   // turquesa
+};
+const NOMBRES_DISPOSICION = {
+  'take and hold':'TAKE AND HOLD','purge the foe':'PURGE THE FOE','priority assets':'PRIORITY ASSETS',
+  'disruption':'DISRUPTION','reconnaissance':'RECONNAISSANCE'
+};
+const PAL = { fondo:'#05080f', oro:'#e0a93b', oroClaro:'#f6dc94', azul:'#2f9bff', azulClaro:'#9bd6ff', texto:'#eef4ff' };
+const S_MIN = 0.8;     // tamaño mínimo de letra (1 = normal). Solo si no se alcanza se abre 4ª columna
+const S_MAX = 1.5;     // tamaño máximo de letra
+const V_MAX = 2.0;     // cuánto se pueden estirar en vertical las tarjetas para rellenar el hueco
+
+const LISTA_EJEMPLO = `Bloody Grey Knights ❤️🩶 (2000 points)
+
+Grey Knights
+Warpbane Task Force (3 Detachment Points)
+Purge the Foe
+Strike Force (2000 points)
+
+Attached Units
+Attached Unit 1
+
+Castellan Crowe (105 points)
+- Attached as: Leader (Character)
+  - Warlord
+  - 1x Black Blade of Antwyr
+    1x Purifying Flame
+    1x Storm Bolter
+
+Purifier Squad (290 points)
+- Attached as: Bodyguard
+  - 1x Knight of the Flame
+    - 1x Nemesis force weapon
+      1x Purifying Flame
+      1x Storm Bolter
+- 9x Purifier
+  - 4x Close Combat Weapon
+      5x Nemesis force weapon
+      4x Psycannon
+      9x Purifying Flame
+      5x Storm Bolter
+
+
+CHARACTERS
+
+Grand Master (115 points)
+- 1x Nemesis force weapon
+    1x Psycannon
+- Enhancement: Radiant Champion
+
+Grand Master in Nemesis Dreadknight (250 points)
+- 1x Fragstorm grenade launcher
+    1x Heavy psycannon
+    1x Nemesis daemon greathammer
+    1x Sublimator
+- Enhancement: Paragon of Sanctity
+
+Grand Master in Nemesis Dreadknight (240 points)
+- 1x Fragstorm grenade launcher
+    1x Heavy psycannon
+    1x Nemesis daemon greathammer
+    1x Sublimator
+
+
+DEDICATED TRANSPORTS
+
+Razorback (75 points)
+- 1x Armoured tracks
+    1x Hunter-killer missile
+    1x Storm Bolter
+    1x Twin lascannon
+
+Razorback (75 points)
+- 1x Armoured tracks
+    1x Hunter-killer missile
+    1x Storm Bolter
+    1x Twin lascannon
+
+
+OTHER DATASHEETS
+
+Interceptor Squad (135 points)
+- 1x Interceptor Justicar
+  - 1x Nemesis force weapon
+      1x Storm Bolter
+- 4x Interceptor
+  - 4x Nemesis force weapon
+      4x Storm Bolter
+
+Interceptor Squad (135 points)
+- 1x Interceptor Justicar
+  - 1x Nemesis force weapon
+      1x Storm Bolter
+- 4x Interceptor
+  - 4x Nemesis force weapon
+      4x Storm Bolter
+
+Land Raider (220 points)
+- 1x Armoured tracks
+    2x Godhammer lascannon
+    1x Hunter-killer missile
+    1x Multi-melta
+    1x Storm Bolter
+    1x Twin heavy bolter
+
+Purifier Squad (290 points)
+- 1x Knight of the Flame
+  - 1x Nemesis force weapon
+      1x Purifying Flame
+      1x Storm Bolter
+- 9x Purifier
+  - 4x Close Combat Weapon
+      5x Nemesis force weapon
+      4x Psycannon
+      9x Purifying Flame
+      5x Storm Bolter
+
+
+ALLIED UNITS
+
+Voidsmen-at-Arms (70 points)
+- 1x Voidmaster
+  - 1x Artificer shotgun
+      1x Close combat weapon
+      1x Laspistol
+- 4x Voidsman
+  - 4x Close combat weapon
+      3x Lasgun
+      4x Laspistol
+      1x Voidsman rotor cannon
+- 1x Canid
+  - 1x Vicious bite
+
+Exported with App Version: v2.8.1 (149), Data Version: v995`;
+
+// ==PARSE==
+function normDisp(s) {
+  s = s.toLowerCase().trim().replace(/priority asset$/, 'priority assets').replace(/^recon$/, 'reconnaissance');
+  return COLORES_DISPOSICION[s] ? s : null;
+}
 function quitarPuntos(s) { return s.replace(/\s*\(\s*\d+\s*(points?\vert{}puntos?\vert{}pts)\s*\)\s*$/i, '').trim(); }
 function interpretar(texto) {
   const lineas = texto.replace(/\u00a0/g, ' ').split(/\r?\n/);
