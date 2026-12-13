@@ -182,196 +182,12 @@ function normDisp(s) {
   s = s.toLowerCase().trim().replace(/priority asset$/, 'priority assets').replace(/^recon$/, 'reconnaissance');
   return COLORES_DISPOSICION[s] ? s : null;
 }
-function quitarPuntos(s) { return s.replace(/\s*\(\s*\d+\s*(points?|puntos?|pts<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<title>Generador de tarjetas de listas 40K - El Circuito Infinito</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
-  body { background:#05080f; color:#e8eefc; font-family:'Segoe UI', Arial, sans-serif; margin:20px; }
-  h2 { font-family:'Cinzel', Georgia, serif; color:#f6dc94; letter-spacing:1px; }
-  textarea { width:100%; height:200px; background:#070d1e; color:#eee; border:1px solid #e0a93b; border-radius:8px; padding:10px; font-size:14px; box-sizing:border-box; }
-  button { background:#e0a93b; color:#05080f; border:0; border-radius:6px; padding:10px 18px; font-weight:bold; cursor:pointer; margin:10px 8px 10px 0; font-size:15px; transition:opacity .2s; }
-  button:hover { opacity:0.9; }
-  label { margin-right:18px; font-size:14px; white-space:nowrap; cursor:pointer; }
-  select { background:#070d1e; color:#eee; border:1px solid #e0a93b; border-radius:4px; padding:4px 8px; }
-  canvas { width:100%; max-width:1100px; border:1px solid rgba(0,210,255,0.25); border-radius:8px; display:block; margin-top:12px; box-shadow:0 12px 35px rgba(0,0,0,0.65); }
-</style>
-</head>
-<body>
-<h2>EL CIRCUITO INFINITO • Generador de Tarjetas 40K</h2>
-<textarea id="entrada" placeholder="Pega aquí la lista exportada de la app oficial..."></textarea><br>
-<button onclick="generar()">Generar tarjeta</button>
-<button onclick="descargar()">Descargar PNG</button><br>
-<label><input type="checkbox" id="op-pts" checked onchange="generar()"> Mostrar puntos</label>
-<label><input type="checkbox" id="op-mej" checked onchange="generar()"> Mostrar Warlord y mejoras</label>
-<label><input type="checkbox" id="op-agr" onchange="generar()"> Agrupar unidades repetidas</label>
-<label>Fondo:
-  <select id="op-fondo" onchange="generar()">
-    <option value="cosmico" selected>Cósmico Arcano (Nebulosa y Runas)</option>
-    <option value="plano">Plano oscuro</option>
-    <option value="degradado">Degradado azul</option>
-    <option value="transparente">Transparente</option>
-  </select>
-</label>
-<canvas id="lienzo" width="4000" height="2460"></canvas>
-
-<script>
-// ================= AJUSTES (cambia aquí colores, tamaño y marca) =================
-const ANCHO = 2000, ALTO = 1230;   // interior del marco
-const CALIDAD = 2;                 // 2 = PNG al doble de resolución (4000 x 2460)
-const MARCA = 'EL CIRCUITO INFINITO';   // etiqueta de arriba a la derecha ('' para quitarla)
-const COLORES_DISPOSICION = {
-  'take and hold':   '#3fb950',  // verde
-  'purge the foe':   '#e5484d',  // rojo
-  'priority assets': '#f2c744',  // amarillo
-  'disruption':      '#3b82f6',  // azul
-  'reconnaissance':  '#2dd4bf'   // turquesa
-};
-const NOMBRES_DISPOSICION = {
-  'take and hold':'TAKE AND HOLD','purge the foe':'PURGE THE FOE','priority assets':'PRIORITY ASSETS',
-  'disruption':'DISRUPTION','reconnaissance':'RECONNAISSANCE'
-};
-const PAL = { fondo:'#05080f', oro:'#e0a93b', oroClaro:'#f6dc94', azul:'#2f9bff', azulClaro:'#9bd6ff', texto:'#eef4ff' };
-const S_MIN = 0.8;     // tamaño mínimo de letra (1 = normal). Solo si no se alcanza se abre 4ª columna
-const S_MAX = 1.5;     // tamaño máximo de letra
-const V_MAX = 2.0;     // cuánto se pueden estirar en vertical las tarjetas para rellenar el hueco
-
-const LISTA_EJEMPLO = `Bloody Grey Knights ❤️🩶 (2000 points)
-
-Grey Knights
-Warpbane Task Force (3 Detachment Points)
-Purge the Foe
-Strike Force (2000 points)
-
-Attached Units
-Attached Unit 1
-
-Castellan Crowe (105 points)
-- Attached as: Leader (Character)
-  - Warlord
-  - 1x Black Blade of Antwyr
-    1x Purifying Flame
-    1x Storm Bolter
-
-Purifier Squad (290 points)
-- Attached as: Bodyguard
-  - 1x Knight of the Flame
-    - 1x Nemesis force weapon
-      1x Purifying Flame
-      1x Storm Bolter
-- 9x Purifier
-  - 4x Close Combat Weapon
-      5x Nemesis force weapon
-      4x Psycannon
-      9x Purifying Flame
-      5x Storm Bolter
-
-
-CHARACTERS
-
-Grand Master (115 points)
-- 1x Nemesis force weapon
-    1x Psycannon
-- Enhancement: Radiant Champion
-
-Grand Master in Nemesis Dreadknight (250 points)
-- 1x Fragstorm grenade launcher
-    1x Heavy psycannon
-    1x Nemesis daemon greathammer
-    1x Sublimator
-- Enhancement: Paragon of Sanctity
-
-Grand Master in Nemesis Dreadknight (240 points)
-- 1x Fragstorm grenade launcher
-    1x Heavy psycannon
-    1x Nemesis daemon greathammer
-    1x Sublimator
-
-
-DEDICATED TRANSPORTS
-
-Razorback (75 points)
-- 1x Armoured tracks
-    1x Hunter-killer missile
-    1x Storm Bolter
-    1x Twin lascannon
-
-Razorback (75 points)
-- 1x Armoured tracks
-    1x Hunter-killer missile
-    1x Storm Bolter
-    1x Twin lascannon
-
-
-OTHER DATASHEETS
-
-Interceptor Squad (135 points)
-- 1x Interceptor Justicar
-  - 1x Nemesis force weapon
-      1x Storm Bolter
-- 4x Interceptor
-  - 4x Nemesis force weapon
-      4x Storm Bolter
-
-Interceptor Squad (135 points)
-- 1x Interceptor Justicar
-  - 1x Nemesis force weapon
-      1x Storm Bolter
-- 4x Interceptor
-  - 4x Nemesis force weapon
-      4x Storm Bolter
-
-Land Raider (220 points)
-- 1x Armoured tracks
-    2x Godhammer lascannon
-    1x Hunter-killer missile
-    1x Multi-melta
-    1x Storm Bolter
-    1x Twin heavy bolter
-
-Purifier Squad (290 points)
-- 1x Knight of the Flame
-  - 1x Nemesis force weapon
-      1x Purifying Flame
-      1x Storm Bolter
-- 9x Purifier
-  - 4x Close Combat Weapon
-      5x Nemesis force weapon
-      4x Psycannon
-      9x Purifying Flame
-      5x Storm Bolter
-
-
-ALLIED UNITS
-
-Voidsmen-at-Arms (70 points)
-- 1x Voidmaster
-  - 1x Artificer shotgun
-      1x Close combat weapon
-      1x Laspistol
-- 4x Voidsman
-  - 4x Close combat weapon
-      3x Lasgun
-      4x Laspistol
-      1x Voidsman rotor cannon
-- 1x Canid
-  - 1x Vicious bite
-
-Exported with App Version: v2.8.1 (149), Data Version: v995`;
-
-// ==PARSE==
-function normDisp(s) {
-  s = s.toLowerCase().trim().replace(/priority asset$/, 'priority assets').replace(/^recon$/, 'reconnaissance');
-  return COLORES_DISPOSICION[s] ? s : null;
-}
-function quitarPuntos(s) { return s.replace(/\s*\(\s*\d+\s*(points?\vert{}puntos?\vert{}pts)\s*\)\s*$/i, '').trim(); }
+function quitarPuntos(s) { return s.replace(/\s*\(\s*\d+\s*(points?|puntos?|pts)\s*\)\s*$/i, '').trim(); }
 function interpretar(texto) {
   const lineas = texto.replace(/\u00a0/g, ' ').split(/\r?\n/);
   const lista = { titulo:'', ejercito:[], destacamentos:'', disposicion:null, tamano:'', attached:[], categorias:[], totalPts:0 };
   let seccion = null, grupo = null, ultima = null, cat = null, primera = true;
-  const reUnidad = /^(.+?)\s*\(\s*(\d+)\s*(?:points?\vert{}puntos?\vert{}pts)\s*\)\s*$/i;
+  const reUnidad = /^(.+?)\s*\(\s*(\d+)\s*(?:points?|puntos?|pts)\s*\)\s*$/i;
   for (const bruta of lineas) {
     const l = bruta.trim();
     if (!l || /^Exported with App Version:/i.test(l)) continue;
@@ -382,6 +198,7 @@ function interpretar(texto) {
       primera = false;
       continue;
     }
+    // líneas hijas (armas marcadas con ¬, mejoras, "Attached as", Warlord)
     if (/^[\s•\-¬]/.test(bruta)) {
       if (!ultima) continue;
       let m = l.match(/^[•\-]?\s*(?:Attached as|Unido como)\s*:\s*(\w+)/i);
@@ -389,9 +206,685 @@ function interpretar(texto) {
       if (/^[•\-]?\s*warlord\s*$/i.test(l)) { ultima.warlord = true; continue; }
       m = l.match(/^[•\-]?\s*(?:Enhancement|Upgrade|Upgrades|Mejora|Mejoras)\s*:\s*(.+)$/i);
       if (m) { ultima.mejora = m[1].trim(); continue; }
+      // Detectar armas marcadas con ¬ al inicio (con o sin viñeta/guion previo)
       m = l.match(/^[•\-]?\s*¬\s*(.+)$/);
       if (m) { ultima.armas.push(m[1].trim()); continue; }
       continue;
     }
     if (/^attached units?$/i.test(l)) { seccion = 'attached'; grupo = null; continue; }
-    if (/
+    if (/^attached unit\s*\d+$/i.test(l)) { seccion = 'attached'; grupo = { titulo: l.toUpperCase(), pend:[] }; lista.attached.push(grupo); continue; }
+    if (/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ \-&]+$/.test(l) && l.length > 3) {
+      seccion = 'cat'; grupo = null; ultima = null;
+      cat = { nombre: l, unidades: [] }; lista.categorias.push(cat); continue;
+    }
+    if (!seccion) {   // cabecera de la lista
+      if (/detachment points?/i.test(l)) { lista.destacamentos = l.replace(/\s*\(.*?detachment points?\)\s*$/i, '').trim(); continue; }
+      const d = normDisp(l); if (d) { lista.disposicion = d; continue; }
+      if (reUnidad.test(l)) { lista.tamano = l; continue; }
+      lista.ejercito.push(l); continue;
+    }
+    const mu = l.match(reUnidad);
+    if (!mu) continue;
+    const u = { nombre: mu[1].trim(), pts: parseInt(mu[2], 10), rol: null, warlord: false, mejora: null, armas: [], n: 1 };
+    ultima = u;
+    if (seccion === 'attached' && grupo) grupo.pend.push(u);
+    else if (seccion === 'cat' && cat) cat.unidades.push(u);
+  }
+  for (const g of lista.attached) {
+    const p = g.pend || [];
+    const hayLider = p.some(u => u.rol === 'leader');
+    g.leaders = p.filter((u, i) => hayLider ? u.rol === 'leader' : i === 0);
+    g.guards  = p.filter((u, i) => hayLider ? u.rol !== 'leader' : i > 0);
+    delete g.pend;
+  }
+  lista.attached = lista.attached.filter(g => g.leaders.length + g.guards.length);
+  lista.categorias = lista.categorias.filter(c => c.unidades.length);
+  return lista;
+}
+// ==END PARSE==
+
+// ================= Utilidades de dibujo =================
+const $ = id => document.getElementById(id);
+const FT = 'Cinzel, Georgia, serif';
+const FC = 'Rajdhani, "Segoe UI", Arial, sans-serif';
+const MX = 60, HUECO = 32, TOP = 252, BASE = ALTO - 88, A = BASE - TOP, LIBRE = ANCHO - 2*MX;
+// medidas base a escala 1
+const B = { HDR:56, HDR_GAP:14, ROW:60, LH:36, CHIP:36, GAP:14, BLOCK_GAP:28, GPAD:8, DIV:30 };
+
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; }
+function mw(x, txt, peso, px, fam) { x.font = `${peso} ${px}px ${fam || FC}`; return x.measureText(txt).width; }
+const ptsTxt = p => `${p} pts`;
+function rombo(x, cx, cy, r, col, brillo) {
+  x.save();
+  if (brillo) { x.shadowColor = col; x.shadowBlur = 12; }
+  x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath();
+  x.fillStyle = col; x.fill(); x.restore();
+}
+function escudo(x, cx, cy, r, col, grosor) {
+  x.save(); x.strokeStyle = col; x.lineWidth = grosor; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r*0.85, cy - r*0.5); x.lineTo(cx + r*0.85, cy + r*0.1);
+  x.quadraticCurveTo(cx + r*0.8, cy + r*0.8, cx, cy + r);
+  x.quadraticCurveTo(cx - r*0.8, cy + r*0.8, cx - r*0.85, cy + r*0.1);
+  x.lineTo(cx - r*0.85, cy - r*0.5); x.closePath(); x.stroke(); x.restore();
+}
+function estrella(x, cx, cy, r, col) {
+  x.save(); x.fillStyle = col; x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*0.45 : r; x.lineTo(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr); }
+  x.closePath(); x.fill(); x.restore();
+}
+
+// Fondo cósmico con nebulosas cian/doradas y runas arcanas
+function fondo(x, tipo) {
+  if (tipo === 'transparente') { x.clearRect(0, 0, ANCHO, ALTO); return; }
+  if (tipo === 'plano') { x.fillStyle = PAL.fondo; x.fillRect(0, 0, ANCHO, ALTO); return; }
+  if (tipo === 'cosmico') {
+    const g = x.createLinearGradient(0, 0, ANCHO, ALTO);
+    g.addColorStop(0, '#04070d');
+    g.addColorStop(0.5, '#091122');
+    g.addColorStop(1, '#050811');
+    x.fillStyle = g;
+    x.fillRect(0, 0, ANCHO, ALTO);
+
+    const r1 = x.createRadialGradient(ANCHO * 0.15, ALTO * 0.20, 20, ANCHO * 0.15, ALTO * 0.20, ANCHO * 0.45);
+    r1.addColorStop(0, 'rgba(0, 210, 255, 0.16)');
+    r1.addColorStop(1, 'rgba(0, 210, 255, 0)');
+    x.fillStyle = r1;
+    x.fillRect(0, 0, ANCHO, ALTO);
+
+    const r2 = x.createRadialGradient(ANCHO * 0.85, ALTO * 0.75, 20, ANCHO * 0.85, ALTO * 0.75, ANCHO * 0.45);
+    r2.addColorStop(0, 'rgba(212, 175, 55, 0.12)');
+    r2.addColorStop(1, 'rgba(212, 175, 55, 0)');
+    x.fillStyle = r2;
+    x.fillRect(0, 0, ANCHO, ALTO);
+
+    const r3 = x.createRadialGradient(ANCHO * 0.50, ALTO * 0.50, 40, ANCHO * 0.50, ALTO * 0.50, ANCHO * 0.65);
+    r3.addColorStop(0, 'rgba(14, 116, 144, 0.20)');
+    r3.addColorStop(1, 'rgba(14, 116, 144, 0)');
+    x.fillStyle = r3;
+    x.fillRect(0, 0, ANCHO, ALTO);
+
+    x.save();
+    x.globalAlpha = 0.22;
+
+    const gradCyan = x.createLinearGradient(0, 0, ANCHO, 0);
+    gradCyan.addColorStop(0, 'rgba(0, 210, 255, 0.1)');
+    gradCyan.addColorStop(0.5, 'rgba(56, 189, 248, 0.85)');
+    gradCyan.addColorStop(1, 'rgba(212, 175, 55, 0.2)');
+    x.strokeStyle = gradCyan;
+    x.lineWidth = 3;
+    x.setLineDash([10, 14]);
+    x.beginPath();
+    x.moveTo(-80, 255);
+    x.bezierCurveTo(420, 510, 700, 75, 1250, 400);
+    x.bezierCurveTo(1630, 620, 1830, 330, 2130, 475);
+    x.stroke();
+
+    const gradGold = x.createLinearGradient(0, 0, ANCHO, 0);
+    gradGold.addColorStop(0, 'rgba(212, 175, 55, 0.1)');
+    gradGold.addColorStop(0.5, 'rgba(245, 158, 11, 0.65)');
+    gradGold.addColorStop(1, 'rgba(0, 210, 255, 0.2)');
+    x.strokeStyle = gradGold;
+    x.lineWidth = 2.4;
+    x.setLineDash([7, 16]);
+    x.beginPath();
+    x.moveTo(-65, 985);
+    x.bezierCurveTo(500, 745, 930, 1130, 1465, 820);
+    x.bezierCurveTo(1750, 655, 1915, 895, 2100, 800);
+    x.stroke();
+
+    x.setLineDash([5, 10]);
+    x.strokeStyle = '#00d2ff';
+    x.lineWidth = 1.6;
+    x.beginPath();
+    x.arc(1800, 200, 145, 0, Math.PI * 2);
+    x.stroke();
+
+    x.setLineDash([]);
+    x.strokeStyle = '#d4af37';
+    x.lineWidth = 1.2;
+    x.beginPath();
+    x.arc(1800, 200, 122, 0, Math.PI * 2);
+    x.stroke();
+
+    const estrellas = [
+      [280, 180, 3], [520, 410, 2], [960, 290, 3.5], [1420, 520, 2.5],
+      [340, 890, 2.5], [820, 960, 3], [1560, 1040, 2.5], [1720, 620, 2]
+    ];
+    estrellas.forEach(([ex, ey, er]) => {
+      rombo(x, ex, ey, er * 2.2, '#38bdf8', true);
+    });
+
+    x.restore();
+    return;
+  }
+
+  // Degradado azul clásico
+  const g = x.createLinearGradient(0, 0, 0, ALTO);
+  g.addColorStop(0, '#050c22'); g.addColorStop(0.55, '#07204a'); g.addColorStop(1, '#0b4a9a');
+  x.fillStyle = g; x.fillRect(0, 0, ANCHO, ALTO);
+  const r = x.createRadialGradient(ANCHO/2, ALTO, 50, ANCHO/2, ALTO, ALTO*0.9);
+  r.addColorStop(0, 'rgba(60,160,255,0.35)'); r.addColorStop(1, 'rgba(60,160,255,0)');
+  x.fillStyle = r; x.fillRect(0, 0, ANCHO, ALTO);
+}
+
+function tarjeta(x, X, Y, W, H, r, s) {
+  const g = x.createLinearGradient(X, Y, X, Y + H);
+  g.addColorStop(0, 'rgba(8, 51, 68, 0.42)');
+  g.addColorStop(0.5, 'rgba(7, 13, 26, 0.90)');
+  g.addColorStop(1, 'rgba(42, 26, 8, 0.30)');
+  x.beginPath(); x.roundRect(X, Y, W, H, r); x.fillStyle = g; x.fill();
+  x.save(); x.shadowColor = 'rgba(0, 210, 255, 0.25)'; x.shadowBlur = 12*s; x.strokeStyle = 'rgba(0, 210, 255, 0.45)'; x.lineWidth = 1.8*s; x.stroke(); x.restore();
+  x.beginPath(); x.roundRect(X + 3*s, Y + 3*s, W - 6*s, H - 6*s, Math.max(r - 3*s, 2));
+  x.strokeStyle = 'rgba(212, 175, 55, 0.18)'; x.lineWidth = 1; x.stroke();
+}
+function insignia(x, txt, xr, cy, s, grande) {
+  x.font = `700 ${(grande ? 23 : 22)*s}px ${FC}`;
+  const w = x.measureText(txt).width + 26*s, h = (grande ? 36 : 34)*s;
+  x.beginPath(); x.roundRect(xr - w, cy - h/2, w, h, 9*s);
+  x.fillStyle = 'rgba(224,169,59,0.13)'; x.fill();
+  x.strokeStyle = PAL.oro; x.lineWidth = 1.6*s; x.stroke();
+  x.fillStyle = PAL.oroClaro; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(txt, xr - w/2, cy + 1*s); x.textAlign = 'left';
+  return w;
+}
+function dibujarChips(x, chips, X, cy, s, xr) {
+  const izq = chips.filter(c => c.grupo !== 'arma');
+  const der = chips.filter(c => c.grupo === 'arma');
+  const pintar = (c, px) => {
+    x.font = `700 ${19*s}px ${FC}`;
+    const w = x.measureText(c.t).width + 28*s, h = 28*s, oro = c.tipo === 'oro';
+    x.beginPath(); x.roundRect(px, cy - h/2, w, h, h/2);
+    x.fillStyle = oro ? 'rgba(212, 175, 55, 0.15)' : 'rgba(0, 210, 255, 0.14)'; x.fill();
+    x.strokeStyle = oro ? 'rgba(212, 175, 55, 0.65)' : 'rgba(0, 210, 255, 0.45)'; x.lineWidth = 1.4*s; x.stroke();
+    x.fillStyle = oro ? PAL.oroClaro : '#bae6fd'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(c.t, px + 14*s, cy + 1*s);
+    return w;
+  };
+  let px = X;
+  izq.forEach(c => { px += pintar(c, px) + 10*s; });
+  if (der.length && xr !== undefined) {
+    let rx = xr;
+    for (let i = der.length - 1; i >= 0; i--) {
+      x.font = `700 ${19*s}px ${FC}`;
+      const w = x.measureText(der[i].t).width + 28*s;
+      rx -= w;
+      pintar(der[i], rx);
+      rx -= 10*s;
+    }
+  }
+}
+// parte el nombre en líneas para que quepa en maxBase (unidades base, fuente 600 31px)
+function envolver(x, texto, maxBase) {
+  const palabras = texto.split(/\s+/), out = [];
+  let cur = '';
+  for (const p of palabras) {
+    const t = cur ? cur + ' ' + p : p;
+    if (!cur || mw(x, t, 600, 31) <= maxBase) cur = t; else { out.push(cur); cur = p; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+// dibuja las líneas del nombre centradas en cy; devuelve [x final de la última línea]
+function dibujarNombre(x, lineas, px, cy, s, color) {
+  x.font = `600 ${31*s}px ${FC}`; x.fillStyle = color; x.textAlign = 'left'; x.textBaseline = 'middle';
+  const y0 = cy - (lineas.length - 1) * B.LH * s / 2;
+  lineas.forEach((t, i) => x.fillText(t, px, y0 + i*B.LH*s + 1*s));
+  return px + x.measureText(lineas[lineas.length - 1]).width;
+}
+
+// ================= Datos: bloques y medidas =================
+function agrupar(unidades) {
+  const mapa = new Map();
+  for (const u of unidades) {
+    const k = u.nombre + '|' + u.pts + '|' + (u.armas || []).join(',');
+    if (!mapa.has(k)) mapa.set(k, { nombre:u.nombre, pts:0, n:0, warlord:false, mejora:null, armas:[...(u.armas || [])] });
+    const g = mapa.get(k); g.n++; g.pts += u.pts;
+    if (g.n === 1) { g.warlord = u.warlord; g.mejora = u.mejora; } else { g.warlord = false; g.mejora = null; }
+  }
+  return [...mapa.values()];
+}
+function construirBloques(lista, op) {
+  const bloques = [];
+  if (lista.attached.length) {
+    const items = lista.attached.map((g, idx) => ({ tipo:'grupo', titulo: g.titulo || `ATTACHED UNIT ${idx + 1}`, leaders:g.leaders, guards:g.guards }));
+    bloques.push({ titulo:'ATTACHED UNITS', tipo:'attached', items,
+      total: lista.attached.reduce((a, g) => a + [...g.leaders, ...g.guards].reduce((b, u) => b + u.pts, 0), 0) });
+  }
+  const cats = lista.categorias.map(c => {
+    const us = op.agrupar ? agrupar(c.unidades) : c.unidades;
+    return { titulo:c.nombre, tipo:'cat', items: us.map(u => Object.assign({ tipo:'unidad' }, u)), total: us.reduce((a, u) => a + u.pts, 0) };
+  });
+  cats.sort((a, b) => (/^CHARACTER/.test(b.titulo) ? 1 : 0) - (/^CHARACTER/.test(a.titulo) ? 1 : 0));
+  return bloques.concat(cats);
+}
+function chipsDe(u, op) {
+  const c = [];
+  if (op.mejoras) {
+    if (u.warlord) c.push({ t:'★ WARLORD', tipo:'oro', grupo:'mejora' });
+    if (u.mejora) c.push({ t:'✦ ' + u.mejora, tipo:'azul', grupo:'mejora' });
+  }
+  if (u.armas && u.armas.length) {
+    u.armas.forEach(a => c.push({ t:'⚔ ' + a, tipo:'azul', grupo:'arma' }));
+  }
+  return c;
+}
+function anchoChips(x, chips) {
+  let w = 0; chips.forEach(c => { w += mw(x, c.t, 700, 19) + 28 + 10; }); return w ? w - 10 : 0;
+}
+function maxPalabra(x, t) { return Math.max(...t.split(/\s+/).map(p => mw(x, p, 600, 31))); }
+
+// anchos mínimos y "ideales" (a escala 1) de cada elemento
+function prepUnidad(x, u, op) {
+  u.over = 22 + (u.n > 1 ? 12 + mw(x, '×' + u.n, 700, 28) : 0) + (op.pts ? 16 + mw(x, ptsTxt(u.pts), 700, 22) + 26 : 0) + 20;
+  u.chips = chipsDe(u, op);
+  const wc = u.chips.length ? 22 + anchoChips(x, u.chips) + 20 : 0;
+  u.minW = Math.max(u.over + maxPalabra(x, u.nombre), wc);
+  u.need = Math.max(u.over + mw(x, u.nombre, 600, 31), wc);
+  u.h0 = B.ROW + (u.chips.length ? B.CHIP : 0);
+}
+function prepGrupo(x, g, op) {
+  g.filas = [...g.leaders.map(u => ({ u, rol:'leader' })), ...g.guards.map(u => ({ u, rol:'guard' }))];
+  g.tot = g.filas.reduce((a, f) => a + f.u.pts, 0);
+  g.hayDiv = g.leaders.length > 0 && g.guards.length > 0;
+  g.hasHeader = g.filas.length > 0;
+  let minW = 0, need = 0, h0 = B.GPAD*2 + (g.hayDiv ? B.DIV : 0) + (g.hasHeader ? 42 : 0);
+  g.filas.forEach((f, i) => {
+    f.tag = f.rol === 'leader' ? 'LÍDER' : '';
+    const tagSpace = f.tag ? (mw(x, f.tag, 700, 17) + 24 + 14) : 0;
+    f.over = 22 + tagSpace + 20 +
+      (op.pts ? 14 + mw(x, ptsTxt(f.u.pts), 600, 21) : 0);
+    f.ch = chipsDe(f.u, op);
+    const wc = f.ch.length ? 22 + anchoChips(x, f.ch) + 20 : 0;
+    minW = Math.max(minW, f.over + maxPalabra(x, f.u.nombre), wc);
+    need = Math.max(need, f.over + mw(x, f.u.nombre, 600, 31), wc);
+    h0 += B.ROW + (f.ch.length ? B.CHIP : 0);
+  });
+  if (g.hasHeader) {
+    const wt = 22 + 24 + mw(x, g.titulo || 'ATTACHED UNIT', 700, 20, FT) +
+      (op.pts ? 18 + mw(x, ptsTxt(g.tot), 700, 23) + 26 : 0) + 22;
+    minW = Math.max(minW, wt);
+    need = Math.max(need, wt);
+  }
+  g.minW = minW; g.need = need; g.h0 = h0;
+}
+function prepararBloques(x, bloques, op) {
+  bloques.forEach(b => {
+    const hw = 60 + mw(x, b.titulo, 700, 26, FT) + (op.pts ? 20 + mw(x, ptsTxt(b.total), 700, 22) + 24 : 24);
+    let minW = hw, need = hw, var0 = 0;
+    b.items.forEach((it, i) => {
+      if (it.tipo === 'grupo') prepGrupo(x, it, op); else prepUnidad(x, it, op);
+      minW = Math.max(minW, it.minW); need = Math.max(need, it.need); var0 += it.h0 + (i ? B.GAP : 0);
+    });
+    b.minW = minW; b.need = need; b.var0 = var0; b.fix = B.HDR + B.HDR_GAP;
+  });
+}
+// alturas (en unidades base) para un ancho de columna W (px) y escala s; guarda las líneas en cada elemento
+function layUnidad(x, u, W, s) {
+  const lineas = envolver(x, u.nombre, W/s - u.over);
+  u.lay = { lineas, h: B.ROW + (lineas.length - 1)*B.LH + (u.chips.length ? B.CHIP : 0) };
+}
+function layGrupo(x, g, W, s) {
+  let h = B.GPAD*2 + (g.hayDiv ? B.DIV : 0) + (g.hasHeader ? 42 : 0);
+  g.lay = g.filas.map(f => {
+    const lineas = envolver(x, f.u.nombre, W/s - f.over);
+    const rh = B.ROW + (lineas.length - 1)*B.LH;
+    h += rh + (f.ch.length ? B.CHIP : 0);
+    return { lineas, rh };
+  });
+  g.layH = h;
+}
+function colAlto(x, col, W, s) {
+  let fix = 0, vr = 0;
+  col.b.forEach((b, bi) => {
+    fix += b.fix; if (bi) vr += B.BLOCK_GAP;
+    b.items.forEach((it, i) => {
+      let h;
+      if (it.tipo === 'grupo') { layGrupo(x, it, W, s); h = it.layH; } else { layUnidad(x, it, W, s); h = it.lay.h; }
+      vr += h + (i ? B.GAP : 0);
+    });
+  });
+  return { fix, var:vr };
+}
+
+// ================= Reparto en columnas =================
+function asignar(bloques, k) {
+  const cols = Array.from({ length:k }, () => ({ b:[], alto:0, minW:0, need:0 }));
+  const poner = (c, b) => {
+    c.alto += b.fix + b.var0 + (c.b.length ? B.BLOCK_GAP : 0);
+    c.minW = Math.max(c.minW, b.minW);
+    c.need = Math.max(c.need, b.need);
+    c.b.push(b);
+  };
+  let resto = bloques, desde = 0;
+  if (bloques[0] && bloques[0].tipo === 'attached' && k > 1) {
+    poner(cols[0], bloques[0]);
+    resto = bloques.slice(1);
+    desde = 1;
+  }
+  const libres = cols.slice(desde);
+  const ordenados = [...resto].sort((a, b) => (b.fix + b.var0) - (a.fix + a.var0));
+  ordenados.forEach(b => {
+    const c = libres.reduce((a, z) => a.alto <= z.alto ? a : z);
+    poner(c, b);
+  });
+  const ordenOriginal = new Map(bloques.map((b, idx) => [b, idx]));
+  cols.forEach(c => c.b.sort((a, b) => ordenOriginal.get(a) - ordenOriginal.get(b)));
+
+  const cs = cols.filter(c => c.b.length);
+  const libre = LIBRE - HUECO*(cs.length - 1);
+  const suma = cs.reduce((a, c) => a + (c.minW + c.need)/2, 0);
+  cs.forEach(c => { c.W = libre * ((c.minW + c.need)/2) / suma; });
+  return cs;
+}
+function evaluar(x, cols) {
+  const ok = s => cols.every(c => {
+    if (c.W / s < c.minW) return false;
+    const a = colAlto(x, c, c.W, s);
+    return s * (a.fix + a.var) <= A;
+  });
+  let lo = 0.2, hi = S_MAX;
+  if (ok(hi)) return { cols, s:hi };
+  if (!ok(lo)) return { cols, s:lo };
+  for (let i = 0; i < 26; i++) { const mid = (lo + hi)/2; if (ok(mid)) lo = mid; else hi = mid; }
+  return { cols, s:lo };
+}
+function planificar(x, bloques, op) {
+  prepararBloques(x, bloques, op);
+  let mejor = null;
+  const maxColsPreferidas = Math.min(bloques.length, 3);
+
+  // 1. Priorizar como máximo 3 columnas apilando las categorías más cortas
+  for (let k = maxColsPreferidas; k >= 1; k--) {
+    const ev = evaluar(x, asignar(bloques, k));
+    if (ev.s >= S_MIN) return ev;
+    if (!mejor || ev.s > mejor.s) mejor = ev;
+  }
+
+  // 2. Solo si en 3 columnas no cabe sin bajar de S_MIN, abrir 4 o más columnas
+  for (let k = maxColsPreferidas + 1; k <= bloques.length; k++) {
+    const ev = evaluar(x, asignar(bloques, k));
+    if (ev.s >= S_MIN) return ev;
+    if (!mejor || ev.s > mejor.s) mejor = ev;
+  }
+
+  return mejor;
+}
+
+// ================= Dibujo de bloques =================
+function cabeceraBloque(x, b, X, Y, W, H, s, op) {
+  const g = x.createLinearGradient(X, 0, X + W, 0);
+  g.addColorStop(0, 'rgba(47,155,255,0.32)'); g.addColorStop(1, 'rgba(47,155,255,0.05)');
+  x.beginPath(); x.roundRect(X, Y, W, H, 10*s); x.fillStyle = g; x.fill();
+  x.fillStyle = PAL.oro; x.beginPath(); x.roundRect(X, Y, 5*s, H, 3*s); x.fill();
+  rombo(x, X + 26*s, Y + H/2, 8*s, PAL.azul, true);
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `700 ${26*s}px ${FT}`; x.fillStyle = PAL.oro;
+  x.fillText(b.titulo, X + 46*s, Y + H/2 + 1*s);
+  if (op.pts) {
+    x.font = `700 ${22*s}px ${FC}`; x.fillStyle = PAL.azulClaro; x.textAlign = 'right';
+    x.fillText(ptsTxt(b.total), X + W - 16*s, Y + H/2 + 1*s); x.textAlign = 'left';
+  }
+}
+function dibujarUnidad(x, u, X, Y, W, H, s, v, op) {
+  tarjeta(x, X, Y, W, H, 14*s, s);
+  const L = u.lay.lineas.length;
+  const rowH = (B.ROW + (L - 1)*B.LH)*s*v, cy = Y + rowH/2;
+  const fin = dibujarNombre(x, u.lay.lineas, X + 22*s, cy, s, PAL.texto);
+  if (u.n > 1) {
+    x.fillStyle = PAL.azulClaro; x.font = `700 ${28*s}px ${FC}`; x.textAlign = 'left';
+    x.fillText('×' + u.n, fin + 12*s, cy + (L - 1)*B.LH*s/2 + 1*s);
+  }
+  if (op.pts) insignia(x, ptsTxt(u.pts), X + W - 18*s, cy, s, false);
+  if (u.chips.length) dibujarChips(x, u.chips, X + 22*s, Y + rowH + B.CHIP*s*v/2 - 11*s, s, X + W - 18*s);
+}
+function dibujarGrupo(x, g, X, Y, W, H, s, v, op) {
+  const gradGrp = x.createLinearGradient(X, Y, X, Y + H);
+  gradGrp.addColorStop(0, 'rgba(8, 51, 68, 0.42)');
+  gradGrp.addColorStop(0.5, 'rgba(7, 13, 26, 0.90)');
+  gradGrp.addColorStop(1, 'rgba(42, 26, 8, 0.30)');
+  x.beginPath(); x.roundRect(X, Y, W, H, 16*s); x.fillStyle = gradGrp; x.fill();
+  x.save(); x.shadowColor = 'rgba(0, 210, 255, 0.25)'; x.shadowBlur = 12*s; x.strokeStyle = 'rgba(0, 210, 255, 0.45)'; x.lineWidth = 1.8*s; x.stroke(); x.restore();
+  x.beginPath(); x.roundRect(X + 3*s, Y + 3*s, W - 6*s, H - 6*s, Math.max(16*s - 3*s, 2));
+  x.strokeStyle = 'rgba(212, 175, 55, 0.18)'; x.lineWidth = 1; x.stroke();
+
+  let y = Y + B.GPAD*s*v;
+  if (g.hasHeader) {
+    const topH = 42*s*v;
+    const cyHdr = y + topH/2 - 2*s;
+    rombo(x, X + 28*s, cyHdr, 6.5*s, PAL.azul, true);
+    x.font = `700 ${20*s}px ${FT}`;
+    x.fillStyle = PAL.oroClaro;
+    x.textAlign = 'left';
+    x.textBaseline = 'middle';
+    x.fillText(g.titulo || 'ATTACHED UNIT', X + 44*s, cyHdr + 1*s);
+    if (op.pts) {
+      insignia(x, ptsTxt(g.tot), X + W - 22*s, cyHdr, s, true);
+    }
+    const sepY = y + topH - 4*s;
+    const sepGrad = x.createLinearGradient(X + 22*s, 0, X + W - 22*s, 0);
+    sepGrad.addColorStop(0, 'rgba(0, 210, 255, 0.45)');
+    sepGrad.addColorStop(1, 'rgba(212, 175, 55, 0.08)');
+    x.save();
+    x.strokeStyle = sepGrad;
+    x.lineWidth = 1.2*s;
+    x.beginPath();
+    x.moveTo(X + 22*s, sepY);
+    x.lineTo(X + W - 22*s, sepY);
+    x.stroke();
+    x.restore();
+    y += topH;
+  }
+  g.filas.forEach((f, i) => {
+    if (i === g.leaders.length && g.hayDiv) {
+      const dy = y + B.DIV*s*v/2;
+      const lg = x.createLinearGradient(X + 22*s, 0, X + W - 22*s, 0);
+      lg.addColorStop(0, '#00d2ff'); lg.addColorStop(0.45, PAL.oro); lg.addColorStop(1, 'rgba(212, 175, 55, 0.05)');
+      x.save(); x.strokeStyle = lg; x.lineWidth = 1.8*s; x.beginPath(); x.moveTo(X + 44*s, dy); x.lineTo(X + W - 22*s, dy); x.stroke(); x.restore();
+      rombo(x, X + 30*s, dy, 7.5*s, PAL.oro, true);
+      y += B.DIV*s*v;
+    }
+    const lay = g.lay[i];
+    const rowH = lay.rh*s*v, cy = y + rowH/2, tx = X + 22*s, lider = f.rol === 'leader';
+    let nameX = tx;
+    if (f.tag) {
+      x.font = `700 ${17*s}px ${FC}`;
+      const tw = x.measureText(f.tag).width + 24*s, th = 26*s;
+      x.beginPath(); x.roundRect(tx, cy - th/2, tw, th, 6*s);
+      x.fillStyle = lider ? 'rgba(0, 210, 255, 0.16)' : 'rgba(212, 175, 55, 0.15)'; x.fill();
+      x.strokeStyle = lider ? 'rgba(0, 210, 255, 0.55)' : 'rgba(212, 175, 55, 0.55)'; x.lineWidth = 1.4*s; x.stroke();
+      x.fillStyle = lider ? '#7dd3fc' : PAL.oroClaro; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillText(f.tag, tx + 12*s, cy + 1*s);
+      nameX = tx + tw + 14*s;
+    }
+    dibujarNombre(x, lay.lineas, nameX, cy, s, PAL.texto);
+    if (op.pts) {
+      x.font = `600 ${21*s}px ${FC}`; x.fillStyle = PAL.azulClaro; x.textAlign = 'right';
+      x.fillText(ptsTxt(f.u.pts), X + W - 22*s, cy + 1*s); x.textAlign = 'left';
+    }
+    y += rowH;
+    if (f.ch.length) { dibujarChips(x, f.ch, tx, y + B.CHIP*s*v/2 - 11*s, s, X + W - 22*s); y += B.CHIP*s*v; }
+  });
+}
+
+// ================= Cabecera principal, pie y renderizado =================
+function dibujarCabecera(x, lista, bloques, op) {
+  const titulo = (lista.titulo || 'LISTA DE EJÉRCITO').toUpperCase();
+  x.font = `900 54px ${FT}`;
+  const gradTit = x.createLinearGradient(MX, 0, MX + 950, 0);
+  gradTit.addColorStop(0, PAL.oroClaro);
+  gradTit.addColorStop(0.5, PAL.oro);
+  gradTit.addColorStop(1, PAL.oroClaro);
+  x.fillStyle = gradTit;
+  x.textAlign = 'left';
+  x.textBaseline = 'middle';
+  rombo(x, MX + 10, 78, 10, PAL.azul, true);
+  x.fillText(titulo, MX + 34, 80);
+
+  if (MARCA) {
+    x.font = `700 22px ${FT}`;
+    const mwMarca = x.measureText(MARCA).width + 52;
+    const bx = ANCHO - MX - mwMarca, by = 56, bh = 44;
+    x.beginPath(); x.roundRect(bx, by, mwMarca, bh, 22);
+    x.fillStyle = 'rgba(8, 18, 42, 0.85)'; x.fill();
+    x.strokeStyle = PAL.oro; x.lineWidth = 1.6; x.stroke();
+    rombo(x, bx + 22, by + bh/2, 6, PAL.azul, true);
+    x.fillStyle = PAL.oroClaro; x.textAlign = 'left';
+    x.fillText(MARCA, bx + 38, by + bh/2 + 1);
+  }
+
+  let px = MX;
+  const py = 156, ph = 42;
+
+  const pill = (texto, bg, borde, colTexto, conEstrella) => {
+    if (!texto) return;
+    x.font = `700 23px ${FC}`;
+    const padL = conEstrella ? 42 : 18;
+    const w = x.measureText(texto).width + padL + 18;
+    x.beginPath(); x.roundRect(px, py - ph/2, w, ph, 10);
+    x.fillStyle = bg; x.fill();
+    x.strokeStyle = borde; x.lineWidth = 1.6; x.stroke();
+    if (conEstrella) estrella(x, px + 21, py, 9, borde);
+    x.fillStyle = colTexto; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(texto, px + padL, py + 1);
+    px += w + 14;
+  };
+
+  if (lista.ejercito.length) {
+    pill(lista.ejercito.join(' • ').toUpperCase(), 'rgba(0, 210, 255, 0.14)', PAL.azul, PAL.azulClaro, false);
+  }
+  if (lista.destacamentos) {
+    pill(lista.destacamentos.toUpperCase(), 'rgba(224, 169, 59, 0.16)', PAL.oro, PAL.oroClaro, true);
+  }
+  if (lista.disposicion) {
+    const colD = COLORES_DISPOSICION[lista.disposicion] || PAL.azul;
+    const nomD = NOMBRES_DISPOSICION[lista.disposicion] || lista.disposicion.toUpperCase();
+    pill(nomD, hexA(colD, 0.18), colD, '#ffffff', false);
+  }
+  if (lista.tamano) {
+    pill(lista.tamano.toUpperCase(), 'rgba(56, 189, 248, 0.14)', 'rgba(155, 214, 255, 0.5)', '#d8ecff', false);
+  }
+
+  const lg = x.createLinearGradient(MX, 0, ANCHO - MX, 0);
+  lg.addColorStop(0, PAL.oro);
+  lg.addColorStop(0.5, PAL.azul);
+  lg.addColorStop(1, 'rgba(224, 169, 59, 0.15)');
+  x.strokeStyle = lg;
+  x.lineWidth = 2;
+  x.beginPath();
+  x.moveTo(MX, 208);
+  x.lineTo(ANCHO - MX, 208);
+  x.stroke();
+}
+
+function dibujarPie(x, lista, bloques, op) {
+  const yLinea = ALTO - 64;
+  const lg = x.createLinearGradient(MX, 0, ANCHO - MX, 0);
+  lg.addColorStop(0, 'rgba(47, 155, 255, 0.25)');
+  lg.addColorStop(1, PAL.oro);
+  x.strokeStyle = lg;
+  x.lineWidth = 1.5;
+  x.beginPath();
+  x.moveTo(MX, yLinea);
+  x.lineTo(ANCHO - MX, yLinea);
+  x.stroke();
+
+  const totalUnidades = lista.attached.reduce((a, g) => a + g.leaders.length + g.guards.length, 0) +
+                        lista.categorias.reduce((a, c) => a + c.unidades.length, 0);
+  const sumaPts = bloques.reduce((a, b) => a + b.total, 0) || lista.totalPts;
+
+  x.font = `600 22px ${FC}`;
+  x.fillStyle = PAL.azulClaro;
+  x.textAlign = 'left';
+  x.textBaseline = 'middle';
+  x.fillText(`${bloques.length} SECCIONES • ${totalUnidades} UNIDADES`, MX, ALTO - 34);
+
+  if (op.pts && sumaPts > 0) {
+    x.font = `700 25px ${FC}`;
+    x.fillStyle = PAL.oroClaro;
+    x.textAlign = 'center';
+    x.fillText(`TOTAL EJÉRCITO: ${sumaPts} PTS`, ANCHO / 2, ALTO - 34);
+    x.textAlign = 'left';
+  }
+}
+
+function generar() {
+  const canvas = $('lienzo');
+  const x = canvas.getContext('2d');
+  x.save();
+  x.scale(CALIDAD, CALIDAD);
+
+  const op = {
+    pts: $('op-pts').checked,
+    mejoras: $('op-mej').checked,
+    agrupar: $('op-agr').checked,
+    fondo: $('op-fondo').value
+  };
+
+  fondo(x, op.fondo);
+
+  const lista = interpretar($('entrada').value);
+  const bloques = construirBloques(lista, op);
+
+  dibujarCabecera(x, lista, bloques, op);
+
+  if (!bloques.length) {
+    x.font = `600 32px ${FT}`;
+    x.fillStyle = 'rgba(246, 220, 148, 0.5)';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('PEGA UNA LISTA DE WARHAMMER PARA GENERAR LA TARJETA', ANCHO / 2, ALTO / 2);
+    x.restore();
+    return;
+  }
+
+  const { cols, s } = planificar(x, bloques, op);
+
+  let curX = MX;
+  cols.forEach(c => {
+    const a = colAlto(x, c, c.W, s);
+    const vRaw = a.var > 0 ? (A - s * a.fix) / (s * a.var) : 1;
+    const v = Math.max(1, Math.min(V_MAX, vRaw));
+
+    let curY = TOP;
+    c.b.forEach((b, bi) => {
+      if (bi > 0) curY += B.BLOCK_GAP * s * v;
+
+      const hdrH = B.HDR * s;
+      cabeceraBloque(x, b, curX, curY, c.W, hdrH, s, op);
+      curY += hdrH + B.HDR_GAP * s;
+
+      b.items.forEach((it, idx) => {
+        if (idx > 0) curY += B.GAP * s * v;
+        if (it.tipo === 'grupo') {
+          const hItem = it.layH * s * v;
+          dibujarGrupo(x, it, curX, curY, c.W, hItem, s, v, op);
+          curY += hItem;
+        } else {
+          const hItem = it.lay.h * s * v;
+          dibujarUnidad(x, it, curX, curY, c.W, hItem, s, v, op);
+          curY += hItem;
+        }
+      });
+    });
+
+    curX += c.W + HUECO;
+  });
+
+  dibujarPie(x, lista, bloques, op);
+  x.restore();
+}
+
+function descargar() {
+  generar();
+  const link = document.createElement('a');
+  link.download = 'lista-40k-circuito-infinito.png';
+  link.href = $('lienzo').toDataURL('image/png');
+  link.click();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  $('entrada').value = LISTA_EJEMPLO;
+  document.fonts.ready.then(() => generar());
+});
+</script>
+</body>
+</html>
